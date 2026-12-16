@@ -39,6 +39,7 @@ type InboundView struct {
 	Protocol         string `json:"protocol"`
 	Port             int    `json:"port"`
 	Transport        string `json:"transport"`
+	Security         string `json:"security"`
 	TLSEnabled       bool   `json:"tls_enabled"`
 	TLSCertID        uint   `json:"tls_cert_id"`
 	StreamSettings   string `json:"stream_settings"`
@@ -80,6 +81,14 @@ func ListAllInbounds(c *gin.Context) {
 	}
 	views := make([]InboundView, 0, len(inbounds))
 	for _, in := range inbounds {
+		sec := in.Security
+		if sec == "" {
+			if in.TLSEnabled {
+				sec = model.SecurityTLS
+			} else {
+				sec = model.SecurityNone
+			}
+		}
 		views = append(views, InboundView{
 			ID:               in.ID,
 			NodeID:           in.NodeID,
@@ -88,6 +97,7 @@ func ListAllInbounds(c *gin.Context) {
 			Protocol:         in.Protocol,
 			Port:             in.Port,
 			Transport:        in.Transport,
+			Security:         sec,
 			TLSEnabled:       in.TLSEnabled,
 			TLSCertID:        in.TLSCertID,
 			StreamSettings:   in.StreamSettings,

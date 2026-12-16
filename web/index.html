@@ -888,25 +888,36 @@ function showChangePw(forced) {
   const f = document.getElementById('m_old'); if (f) f.focus();
 }
 async function doChangePw() {
-  const d = await api('POST', '/auth/change-password', { old_password: val('m_old'), new_password: val('m_new') });
+  const newPwd = val('m_new');
+  if (newPwd.length < 8) return showToast('新密码长度不能少于 8 位', 'err');
+  const d = await api('POST', '/auth/change-password', { old_password: val('m_old'), new_password: newPwd });
   if (d && d.ok) {
     MUST_CHANGE_PWD = false; updatePwBanner();
-    closeModal(); showToast('密码已修改', 'ok');
-    // 无需重新登录：token 仍有效，刷新数据即可
-    loadNodes(); loadSubs(); loadCerts(); loadNotifiers(); loadAllInbounds();
+    closeModal();
+    if (d.token) {
+      // 后端改密后吊销旧 JWT 并签发新 token，直接替换避免后续请求 401
+      token = d.token; localStorage.setItem('np_token', token);
+      showToast('密码已修改', 'ok');
+      if (!refreshTimer) refreshTimer = setInterval(loadNodes, 30000);
+      loadNodes(); loadSubs(); loadCerts(); loadNotifiers(); loadAllInbounds();
+    } else {
+      showToast('密码已修改，请重新登录', 'ok');
+      forceLogin();
+    }
   }
 }
-// 弹窗内回车触发第一个主按钮；ESC / 点遮罩关闭（强制改密时禁止关闭）
+// 弹窗内回车触发第一个主按钮（排除 textarea/select/button 避免换行或选择时误提交）；ESC / 点遮罩关闭（强制改密时禁止关闭）
 document.addEventListener('keydown', e => {
+  const tag = e.target && e.target.tagName;
   const cl = document.getElementById('confirmLayer');
   if (cl && !cl.classList.contains('hidden')) {
-    if (e.key === 'Enter') { const btn = cl.querySelector('.btnrow button:not(.secondary)'); if (btn) btn.click(); }
+    if (e.key === 'Enter' && tag !== 'TEXTAREA' && tag !== 'BUTTON') { const btn = cl.querySelector('.btnrow button:not(.secondary)'); if (btn) btn.click(); }
     else if (e.key === 'Escape' && !MUST_CHANGE_PWD) confirmCancel();
     return;
   }
   const m = document.getElementById('modal');
   if (!m || m.classList.contains('hidden')) return;
-  if (e.key === 'Enter') {
+  if (e.key === 'Enter' && tag !== 'TEXTAREA' && tag !== 'SELECT' && tag !== 'BUTTON') {
     const btn = m.querySelector('.btnrow button:not(.secondary)');
     if (btn) btn.click();
   } else if (e.key === 'Escape' && !MUST_CHANGE_PWD) {
@@ -952,7 +963,7 @@ function renderSidebar() {
   let h = '<div class="sb-head">核心导航</div>' +
     navItem(!sel.type, '01', '运行概览', '', 'selectOverview()') +
     navItem(sel.type === 'nodes' || sel.type === 'node', '02', '节点管理', online + '/' + nodesData.length, 'selectNodeHub()') +
-    navItem(sel.type === 'inbounds' || sel.type === 'inbound' || sel.type === 'client', '03', '入站管理', clients || inboundCatalog.length, 'selectInboundHub()') +
+    navItem(sel.type === 'inbounds' || sel.type === 'inbound' || sel.type === 'client', '03', '入站管理', inboundCatalog.length, 'selectInboundHub()') +
     navItem((sel.type === 'resources' && sel.section !== 'certificates') || sel.type === 'sub', '04', '订阅管理', subsData.length, 'selectSubscriptionHub()') +
     navItem((sel.type === 'resources' && sel.section === 'certificates') || sel.type === 'cert', '05', '证书管理', certsData.length, 'selectCertificateHub()') +
     '<div class="sb-head">运维管理</div>' +
@@ -1059,10 +1070,30 @@ function selectStats() { navigate('/traffic'); }
 function selectNotifierHub() { navigate('/notifiers'); }
 function selectSettings() { navigate('/settings'); }
 function selectNotifier(id) { navigate('/notifiers/' + id); }
-function toggleCertRow() { const r = document.getElementById('ib_cert_row'); if (r) r.style.display = chk('ib_tls') ? '' : 'none'; }
-function toggleInboundCert() { const r = document.getElementById('i_cert_wrap'); if (r) r.style.display = chk('m_i_tls') ? '' : 'none'; }
+function securityOf(inb) {
+  if (!inb) return 'none';
+  if (inb.security === 'reality' || inb.security === 'tls' || inb.security === 'none') return inb.security;
+  return inb.tls_enabled ? 'tls' : 'none';
+}
+function securityPill(inb) {
+  const sec = securityOf(inb);
+  if (sec === 'reality') return '<span class="pill ok">REALITY</span>';
+  if (sec === 'tls') return '<span class="pill ok">TLS</span>';
+  return '<span class="pill neutral">明文</span>';
+}
+function securityOptions(cur) {
+  return [['none', '无（明文）'], ['tls', 'TLS'], ['reality', 'REALITY']]
+    .map(([v, l]) => '<option value="' + v + '" ' + (cur === v ? 'selected' : '') + '>' + l + '</option>').join('');
+}
+function onInboundSecurityChange(prefix) {
+  const sec = val(prefix + '_sec') || 'none';
+  const certWrap = document.getElementById(prefix === 'm_i' ? 'i_cert_wrap' : (prefix + '_cert_row'));
+  const realityRow = document.getElementById(prefix + '_reality_row');
+  if (certWrap) certWrap.style.display = sec === 'tls' ? '' : 'none';
+  if (realityRow) realityRow.style.display = sec === 'reality' ? '' : 'none';
+}
 function certOptions(selId) {
-  let h = '<option value="">（默认占位证书）</option>';
+  let h = '<option value="">未选择</option>';
   certsData.forEach(c => { h += '<option value="' + c.id + '" ' + (String(selId) === String(c.id) ? 'selected' : '') + '>' + esc(c.domain) + ' (' + certStatusLabel(c.status) + ')</option>'; });
   return h;
 }
@@ -1188,7 +1219,7 @@ function renderNodeHub() {
 }
 function renderInboundHub() {
   const enabled=inboundCatalog.filter(x=>x.enabled).length, users=Object.values(clientsCache).reduce((n,a)=>n+(a||[]).length,0);
-  let rows=inboundCatalog.map(i=>{const node=nodesData.find(n=>n.id===i.node_id);const loaded=Object.prototype.hasOwnProperty.call(clientsCache,i.id);const count=loaded?(clientsCache[i.id]||[]).length:'—';return '<tr data-search-row><td><b>'+esc(i.name||('入站 #'+i.id))+'</b><br><span class="muted">'+esc(node&&node.name||('节点 #'+i.node_id))+'</span></td><td><span class="badge blue">'+esc(i.protocol)+'</span></td><td>'+i.port+' / '+esc(i.transport||'tcp')+'</td><td>'+(i.tls_enabled?'<span class="pill ok">TLS</span>':'<span class="pill neutral">明文</span>')+'</td><td>'+count+'</td><td>'+(i.connectivity==='ok'?'<span class="pill ok">连通</span>':i.connectivity==='fail'?'<span class="pill off">失败</span>':'<span class="pill neutral">未探测</span>')+'</td><td><button class="secondary small" onclick="selectInbound('+i.id+','+i.node_id+')">查看</button></td></tr>'}).join('');
+  let rows=inboundCatalog.map(i=>{const node=nodesData.find(n=>n.id===i.node_id);const loaded=Object.prototype.hasOwnProperty.call(clientsCache,i.id);const count=loaded?(clientsCache[i.id]||[]).length:'—';return '<tr data-search-row><td><b>'+esc(i.name||('入站 #'+i.id))+'</b><br><span class="muted">'+esc(node&&node.name||('节点 #'+i.node_id))+'</span></td><td><span class="badge blue">'+esc(i.protocol)+'</span></td><td>'+i.port+' / '+esc(i.transport||'tcp')+'</td><td>'+securityPill(i)+'</td><td>'+count+'</td><td>'+(i.connectivity==='ok'?'<span class="pill ok">连通</span>':i.connectivity==='fail'?'<span class="pill off">失败</span>':'<span class="pill neutral">未探测</span>')+'</td><td><button class="secondary small" onclick="selectInbound('+i.id+','+i.node_id+')">查看</button></td></tr>'}).join('');
   document.getElementById('main').innerHTML=pageHead('资源 / 入站','入站管理','管理代理入口、传输方式、TLS 和客户端。','<button class="secondary small" onclick="loadAllInbounds()">重新载入</button>'+(nodesData.length?'<button class="small" onclick="showCreateInbound()">创建入站</button>':'<button class="small" onclick="showCreateNode()">先添加节点</button>'))+
     '<div class="telemetry-grid compact">'+telemetry('全部入站',inboundCatalog.length,'已配置端口','')+telemetry('已启用',enabled,'配置启用状态','green')+telemetry('已加载客户端',users,'正在按入站汇总','')+'</div><div class="card"><h2>入站目录</h2>'+listToolbar('inbounds-list','搜索入站、节点、协议或端口…',inboundCatalog.length)+'<div class="tblwrap"><table class="tbl"><thead><tr><th>入站 / 节点</th><th>协议</th><th>端口 / 传输</th><th>安全</th><th>用户</th><th>连通性</th><th></th></tr></thead><tbody data-list="inbounds-list">'+(rows||'<tr><td colspan="7" class="empty">暂无入站</td></tr>')+'</tbody></table><div class="filtered-empty" data-filter-empty="inbounds-list">没有匹配的入站</div></div></div>';
   restoreListFilter('inbounds-list');
@@ -1349,15 +1380,13 @@ async function renderNodeDetail(id) {
   if (inst && inst.command) { cmd = inst.command; installCmdCache = cmd; }
   else installCmdCache = ''; // 获取失败时清空缓存,避免复制到上一个节点的命令
   const tp = trafficParts(n.monthly_traffic_bytes);
-  let hbGlobal = 30;
-  try { const s = await api('GET', '/settings'); if (s) hbGlobal = s.agent_heartbeat_interval || 30; } catch (e) {}
   if (seq !== renderSeq || epoch !== routeEpoch) return;
   main.innerHTML =
     detailHead('节点', n.name, '/nodes', onlinePill(n) + ' ' + deployPill(n.id)) +
     '<div class="card"><h2>基本信息</h2>' +
     '<div class="field-grid">' +
     '<div><label>名称</label><input id="n_name" value="' + esc(n.name) + '"></div>' +
-    '<div><label>地址 ip:port</label><input id="n_addr" value="' + esc(n.address) + '" disabled></div>' +
+    '<div><label>地址 ip:port</label><input id="n_addr" value="' + esc(n.address) + '" placeholder="1.2.3.4:8081"></div>' +
     '<div><label>区域</label><input id="n_region" value="' + esc(regionLabel(n)) + '" disabled></div>' +
     '<div><label>标签（逗号分隔）</label><input id="n_tags" value="' + esc(n.tags || '') + '" placeholder="如 hk,edge,production"></div>' +
     '<div><label>节点启用</label><input id="n_enabled" type="checkbox" ' + (n.enabled ? 'checked' : '') + '></div>' +
@@ -1365,7 +1394,7 @@ async function renderNodeDetail(id) {
     '<div><label>月流量上限（0=不限）</label><div style="display:flex;gap:8px;align-items:center"><input id="n_mtraffic" type="number" min="0" step="any" value="' + tp.v + '" style="flex:1;min-width:0">' + unitSelect(tp.unit) + '</div></div>' +
     '<div><label>到期时间</label><input id="n_expire" type="datetime-local" value="' + toDTLocal(n.expires_at) + '"></div>' +
     '<div><label>客户端版本</label><input value="' + esc(n.agent_version || '-') + '" disabled></div>' +
-    '<div><label>心跳间隔（秒）</label><input id="n_hbinterval" type="number" min="5" max="86400" value="' + hbGlobal + '"></div>' +
+    '<div><label>当前心跳间隔（全局设置见「系统设置」）</label><input value="' + esc((n.heartbeat_interval || 30) + ' 秒') + '" disabled></div>' +
     '<div><label>本月已用</label><div class="mbar"><div class="mbar-fill" id="n_mused_fill" style="width:0%"></div></div><div class="muted" id="n_mused" style="margin-top:4px;font-size:12px">加载中…</div></div>' +
     '</div>' +
     '<div class="btnrow">' +
@@ -1374,8 +1403,8 @@ async function renderNodeDetail(id) {
     '<button onclick="copyInstall()">复制命令</button>' +
     '<button class="danger" onclick="delNode(' + n.id + ')">删除节点</button></div></div>' +
     '<div class="card"><h2>入站（' + ins.length + '）</h2>' +
-    '<div class="tblwrap"><table class="tbl"><thead><tr><th>#</th><th>协议</th><th>端口</th><th>传输</th><th>TLS</th><th>启用</th><th>状态</th><th>客户端</th><th>修复间隔</th><th>修复次数</th><th></th></tr></thead><tbody>' +
-    ins.map((inb, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(inb.protocol) + '</td><td>' + inb.port + '</td><td>' + esc(inb.transport || 'tcp') + '</td><td>' + (inb.tls_enabled ? '🔒' : '') + '</td><td><input type="checkbox" ' + (inb.enabled ? 'checked' : '') + ' onchange="toggleInbound(' + inb.id + ',' + n.id + ')"></td><td>' + (inb.connectivity === 'ok' ? '<span class="pill ok">连通</span>' : (inb.connectivity === 'fail' ? '<span class="pill off">不通</span>' : '<span class="pill warn">未知</span>')) + '</td><td>' + (clientsCache[inb.id] ? clientsCache[inb.id].length : '—') + '</td><td>' + (inb.auto_heal_interval > 0 ? inb.auto_heal_interval + ' 分' : '不修复') + '</td><td>' + (inb.heal_count || 0) + '</td><td><button class="secondary small" onclick="selectInbound(' + inb.id + ',' + n.id + ')">查看</button> <button class="danger small" onclick="delInbound(' + inb.id + ',' + n.id + ')">删除</button></td></tr>').join('') +
+    '<div class="tblwrap"><table class="tbl"><thead><tr><th>#</th><th>协议</th><th>端口</th><th>传输</th><th>安全</th><th>启用</th><th>状态</th><th>客户端</th><th>修复间隔</th><th>修复次数</th><th></th></tr></thead><tbody>' +
+    ins.map((inb, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(inb.protocol) + '</td><td>' + inb.port + '</td><td>' + esc(inb.transport || 'tcp') + '</td><td>' + securityPill(inb) + '</td><td><input type="checkbox" ' + (inb.enabled ? 'checked' : '') + ' onchange="toggleInbound(' + inb.id + ',' + n.id + ')"></td><td>' + (inb.connectivity === 'ok' ? '<span class="pill ok">连通</span>' : (inb.connectivity === 'fail' ? '<span class="pill off">不通</span>' : '<span class="pill warn">未知</span>')) + '</td><td>' + (clientsCache[inb.id] ? clientsCache[inb.id].length : '—') + '</td><td>' + (inb.auto_heal_interval > 0 ? inb.auto_heal_interval + ' 分' : '不修复') + '</td><td>' + (inb.heal_count || 0) + '</td><td><button class="secondary small" onclick="selectInbound(' + inb.id + ',' + n.id + ')">查看</button> <button class="danger small" onclick="delInbound(' + inb.id + ',' + n.id + ')">删除</button></td></tr>').join('') +
     '</tbody></table></div>' +
     '<div class="btnrow"><button onclick="showCreateInbound(' + n.id + ')">添加入站</button></div></div>' +
     '<div class="card"><h2>下发记录</h2>' +
@@ -1387,18 +1416,18 @@ async function renderNodeDetail(id) {
   loadNodeTraffic(id);
 }
 async function saveNode(id) {
+  const addr = (val('n_addr') || '').trim();
+  if (!addr || !addr.includes(':')) return showToast('节点地址格式不正确，请使用 host:port', 'err');
   const pr = (val('n_portrange') || '').trim();
   if (!validPortRange(pr)) return showToast('端口范围格式不正确（如 10000-20000,30000-40000）', 'err');
   const mtBytes = Math.round(Math.max(0, parseFloat(val('n_mtraffic')) || 0) * trafficUnitMul(val('n_mtraffic_unit')));
   const ex = (val('n_expire') || '').trim();
-  const d = await api('PATCH', '/nodes/' + id, { name: val('n_name'), tags: val('n_tags').split(',').map(x=>x.trim()).filter(Boolean).join(','), enabled: chk('n_enabled'), port_range: pr, monthly_traffic_bytes: mtBytes, expires_at: ex ? fromDTLocal(ex) : '' });
+  const expiresAt = ex ? fromDTLocal(ex) : '';
+  const tags = val('n_tags').split(',').map(x=>x.trim()).filter(Boolean).join(',');
+  const d = await api('PATCH', '/nodes/' + id, { name: val('n_name'), address: addr, tags, enabled: chk('n_enabled'), port_range: pr, monthly_traffic_bytes: mtBytes, expires_at: expiresAt });
   if (d) {
-    // 保存心跳间隔(全局设置)；agent 下次心跳会自动调整，无需重新部署
-    const hb = parseInt(val('n_hbinterval'), 10);
-    if (hb && hb >= 5 && hb <= 86400) {
-      try { await api('PUT', '/settings', { agent_heartbeat_interval: hb }); } catch (e) {}
-    }
-    const i = nodesData.findIndex(x => x.id === id); if (i >= 0) nodesData[i] = { ...nodesData[i], name: val('n_name'), tags: val('n_tags').split(',').map(x=>x.trim()).filter(Boolean).join(','), enabled: chk('n_enabled'), port_range: pr, monthly_traffic_bytes: mtBytes };
+    const i = nodesData.findIndex(x => x.id === id);
+    if (i >= 0) nodesData[i] = { ...nodesData[i], name: val('n_name'), address: addr, tags, enabled: chk('n_enabled'), port_range: pr, monthly_traffic_bytes: mtBytes, expires_at: expiresAt || null };
     showToast('节点资料已保存，无需下发', 'ok'); renderSidebar(); renderNodeDetail(id);
   }
 }
@@ -1468,8 +1497,12 @@ async function runBatchDeploy(targets) {
 }
 async function syncAllNodes() {
   if (!nodesData.length) return showToast('暂无节点', 'warn');
-  if (!await confirmModal('确认向全部 ' + nodesData.length + ' 个节点下发最新配置？')) return;
-  await runBatchDeploy(nodesData.slice());
+  const enabledNodes = nodesData.filter(n => n.enabled);
+  if (!enabledNodes.length) return showToast('暂无已启用的节点可下发', 'warn');
+  const skipped = nodesData.length - enabledNodes.length;
+  const tip = '确认向全部 ' + enabledNodes.length + ' 个已启用节点下发最新配置？' + (skipped ? '（已自动跳过 ' + skipped + ' 个停用节点）' : '');
+  if (!await confirmModal(tip)) return;
+  await runBatchDeploy(enabledNodes);
 }
 async function retryFailedDeploys() {
   const targets = nodesData.filter(n => failedDeployNodeIds.includes(n.id));
@@ -1482,20 +1515,23 @@ async function delNode(id) {
   const d = await api('DELETE', '/nodes/' + id);
   if (d) { delete inboundsCache[id]; const i = nodesData.findIndex(x => x.id === id); if (i >= 0) nodesData.splice(i, 1); navigate('/nodes'); }
 }
+function validateInboundSecurity(prefix, r, certId) {
+  const proto = val(prefix + '_proto');
+  if (proto === 'trojan' && (r.security !== 'tls' || !certId)) return 'Trojan 入站必须启用 TLS 并选择证书';
+  if (r.security === 'tls' && !certId) return '启用 TLS 需选择证书';
+  return validateInboundReality(prefix, r);
+}
 async function createInbound(nodeId) {
   nodeId = Number(nodeId || val('m_i_node'));
   if (!nodeId) return showToast('请选择所属节点', 'err');
-  const tls = chk('m_i_tls');
   const certId = val('m_i_cert') ? +val('m_i_cert') : 0;
-  if (tls && !certId) return showToast('启用 TLS 需选择证书', 'err');
-  if (val('m_i_proto') === 'trojan' && (!tls || !certId)) return showToast('Trojan 入站必须启用 TLS 并选择证书', 'err');
   const port = parseInt(val('m_i_port'), 10);
   if (!port || port < 1 || port > 65535) return showToast('请填写有效端口（1-65535）', 'err');
   const advanced = collectInboundAdvanced('m_i'); if (!advanced) return;
   const r = collectInboundReality('m_i');
-  const rerr = validateInboundReality('m_i', r); if (rerr) return showToast(rerr, 'err');
-  const isReality = r.security === 'reality';
-  const d = await api('POST', '/nodes/' + nodeId + '/inbounds', { name: val('m_i_name'), protocol: val('m_i_proto'), port, transport: val('m_i_trans'), tls_enabled: isReality ? false : tls, cert_id: isReality ? 0 : certId, security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback });
+  const secErr = validateInboundSecurity('m_i', r, certId); if (secErr) return showToast(secErr, 'err');
+  const isTLS = r.security === 'tls';
+  const d = await api('POST', '/nodes/' + nodeId + '/inbounds', { name: val('m_i_name'), protocol: val('m_i_proto'), port, transport: val('m_i_trans'), tls_enabled: isTLS, cert_id: isTLS ? certId : 0, security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback });
   if (d) { closeModal(); inboundsCache[nodeId] = await api('GET', '/nodes/' + nodeId + '/inbounds') || []; await loadAllInbounds(); await afterInboundSaved(nodeId, '入站', d.deployment); renderSidebar(); if (sel.type === 'inbounds') renderInboundHub(); else renderNodeDetail(nodeId); }
 }
 // 在节点端口范围内随机选一个未占用端口（已用端口=该节点已有入站端口）。
@@ -1535,20 +1571,21 @@ function showCreateInbound(nodeId) {
     '<div><label>协议</label><select id="m_i_proto" onchange="onNewInboundProtocol()"><option>vmess</option><option>vless</option><option>trojan</option><option>ss</option><option>socks</option><option>http</option></select></div>' +
     '<div><label>端口</label><input id="m_i_port" type="number" placeholder="10086" value="' + preset + '"></div>' +
     '<div><label>传输</label><select id="m_i_trans" onchange="toggleInboundTransport(\'m_i\')"><option>tcp</option><option>ws</option><option>grpc</option></select></div>' +
-    '<div><label>TLS</label><input id="m_i_tls" type="checkbox" onchange="toggleInboundCert()"></div></div>' +
+    '<div><label>安全层</label><select id="m_i_sec" onchange="onInboundSecurityChange(\'m_i\')">' + securityOptions('none') + '</select></div></div>' +
     '<div id="m_i_ws_row" style="display:none"><label>WS 路径</label><input id="m_i_ws" value="/v2ray" placeholder="/v2ray"></div>' +
     '<div id="m_i_ws_host_row" style="display:none"><label>WS 伪装域名（可选）</label><input id="m_i_ws_host" placeholder="例如 www.example.com"></div>' +
     '<div id="m_i_tcp_row" style="display:none"><label>TCP 混淆</label><select id="m_i_tcp_obfs"><option value="none">关闭</option><option value="http">HTTP 伪装</option></select><label>伪装路径（可选）</label><input id="m_i_tcp_path" value="/" placeholder="/"><label>伪装域名（可选）</label><input id="m_i_tcp_host" placeholder="例如 www.example.com"></div>' +
     '<div id="m_i_grpc_row" style="display:none"><label>gRPC ServiceName</label><input id="m_i_grpc" value="xray" placeholder="xray"><label><input id="m_i_grpc_multi" type="checkbox"> gRPC 多路复用模式</label></div>' +
     '<details><summary>高级配置</summary><label>Fallback JSON（可选）</label><textarea id="m_i_fallback" rows="3" placeholder="[]"></textarea></details>' +
-    '<div id="i_cert_wrap" style="display:none"><label>证书（TLS 必选）</label><select id="m_i_cert"><option value="">未选择</option>' + (certsData || []).map(c => '<option value="' + c.id + '">' + esc(c.domain) + '</option>').join('') + '</select></div>' +
+    '<div id="i_cert_wrap" style="display:none"><label>证书（TLS 必选）</label><select id="m_i_cert">' + certOptions('') + '</select></div>' +
     inboundRealityBlock('m_i', null) +
     '<div class="btnrow"><button onclick="withBusy(this, () => createInbound(' + fixedNode + '))">添加</button><button class="secondary" onclick="closeModal()">取消</button></div>');
   toggleInboundTransport('m_i');
+  onInboundSecurityChange('m_i');
   const el = document.getElementById('m_i_name'); if (el) el.focus();
 }
 function onNewInboundNode() { const p=document.getElementById('m_i_port'); if(p) p.value=randomPortForNode(Number(val('m_i_node'))); }
-function onNewInboundProtocol() { if(val('m_i_proto')==='trojan'){const t=document.getElementById('m_i_tls');if(t&&!t.checked){t.checked=true;toggleInboundCert();}} }
+function onNewInboundProtocol() { if(val('m_i_proto')==='trojan'){const s=document.getElementById('m_i_sec');if(s&&s.value!=='tls'){s.value='tls';onInboundSecurityChange('m_i');}} }
 function parseInboundSettings(raw) { return NodePilotInboundConfig.parse(raw); }
 function inboundAdvancedFields(prefix, inb) {
   const ss = parseInboundSettings(inb && inb.stream_settings);
@@ -1593,34 +1630,25 @@ function collectInboundAdvanced(prefix) {
   if (fallback) { try { JSON.parse(fallback); } catch (e) { showToast('Fallback JSON 格式不正确', 'err'); return null; } }
   return { streamSettings, fallback };
 }
-// REALITY：入站表单的“REALITY”勾选 + 参数字段（create/edit 共用，prefix 区分）。
+// REALITY：入站表单的参数字段（仅当安全层选择 REALITY 时展开，create/edit 共用）。
 function inboundRealityBlock(prefix, inb) {
-  const on = !!(inb && inb.security === 'reality');
+  const on = securityOf(inb) === 'reality';
   const dest = (inb && inb.reality_dest) || '';
   const sni = (inb && inb.reality_server_names) || '';
   const spx = (inb && inb.reality_spider_x) || '';
   const sid = (inb && inb.reality_short_ids) || '';
-  return '<div><label><input id="' + prefix + '_reality" type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleInboundReality(\'' + prefix + '\')"> REALITY（XTLS 抗探测，仅 VLESS+TCP）</label></div>' +
-    '<div id="' + prefix + '_reality_row" style="' + (on ? '' : 'display:none') + '">' +
+  return '<div id="' + prefix + '_reality_row" style="' + (on ? '' : 'display:none') + '">' +
     '<label>目标 dest（如 service.sh.189.cn:443）</label><input id="' + prefix + '_rdest" value="' + esc(dest) + '" placeholder="service.sh.189.cn:443">' +
     '<label>SNI / serverNames（可选，默认取 dest 域名）</label><input id="' + prefix + '_rsni" value="' + esc(sni) + '" placeholder="service.sh.189.cn">' +
     '<label>spiderX（可选，默认 /）</label><input id="' + prefix + '_rspx" value="' + esc(spx) + '" placeholder="/">' +
     '<label>shortId（可选，留空由服务端自动生成）</label><input id="' + prefix + '_rsid" value="' + esc(sid) + '" placeholder="留空自动生成">' +
-    '<p class="muted">自动 flow=xtls-rprx-vision · fingerprint=chrome · 私钥由服务端生成。</p></div>';
+    '<p class="muted">REALITY 仅支持 VLESS + TCP · 自动 flow=xtls-rprx-vision · fingerprint=chrome · 私钥由服务端生成。</p></div>';
 }
-function toggleInboundReality(prefix) {
-  const on = chk(prefix + '_reality');
-  const row = document.getElementById(prefix + '_reality_row');
-  if (row) row.style.display = on ? '' : 'none';
-  // REALITY 不使用证书：选中时隐藏证书行，取消时按 TLS 勾选恢复
-  const certId = (prefix === 'm_i') ? 'i_cert_wrap' : (prefix + '_cert_row');
-  const cert = document.getElementById(certId);
-  if (cert) cert.style.display = on ? 'none' : (chk(prefix + '_tls') ? '' : 'none');
-}
-// 收集安全层与 REALITY 参数；reality 勾选时返回 security=reality 及各参数字段。
+// 收集安全层与 REALITY 参数；由互斥下拉框 <prefix>_sec 统一决定 none / tls / reality。
 function collectInboundReality(prefix) {
-  if (!chk(prefix + '_reality')) {
-    return { security: chk(prefix + '_tls') ? 'tls' : 'none' };
+  const sec = val(prefix + '_sec') || 'none';
+  if (sec !== 'reality') {
+    return { security: sec };
   }
   return {
     security: 'reality',
@@ -1710,8 +1738,8 @@ async function showEditInbound(id, nodeId) {
     '<div><label>自动修复间隔（分钟，0=不修复）</label><input id="ib_ahinterval" type="number" min="0" value="' + (inb.auto_heal_interval || 0) + '"></div>' +
     '<div><label>协议</label><select id="ib_proto">' + protoOptions(inb.protocol) + '</select></div>' +
     '<div><label>传输</label><select id="ib_trans" onchange="toggleInboundTransport(\'ib\')">' + transOptions(inb.transport) + '</select></div>' +
-    '<div><label>TLS</label><input id="ib_tls" type="checkbox" ' + (inb.tls_enabled ? 'checked' : '') + ' onchange="toggleCertRow()"></div>' +
-    '<div id="ib_cert_row" style="' + (inb.tls_enabled ? '' : 'display:none;') + '"><label>TLS 证书（可选）</label><select id="ib_cert">' + certOptions(inb.tls_cert_id) + '</select></div>' +
+    '<div><label>安全层</label><select id="ib_sec" onchange="onInboundSecurityChange(\'ib\')">' + securityOptions(securityOf(inb)) + '</select></div>' +
+    '<div id="ib_cert_row" style="' + (securityOf(inb) === 'tls' ? '' : 'display:none;') + '"><label>证书（TLS 必选）</label><select id="ib_cert">' + certOptions(inb.tls_cert_id) + '</select></div>' +
     '</div>' + inboundAdvancedFields('ib', inb) + inboundRealityBlock('ib', inb) +
     '<div class="btnrow">' +
     '<button onclick="withBusy(this, () => saveInboundModal(' + id + ',' + nodeId + '))">保存入站</button>' +
@@ -1724,7 +1752,7 @@ async function showEditInbound(id, nodeId) {
     '<div class="btnrow"><button onclick="inlineAddClient(' + id + ')">添加客户端</button></div>' +
     '<div id="client_editor"></div>',
     'wide');
-  toggleCertRow();
+  onInboundSecurityChange('ib');
 }
 // 弹窗内保存入站后刷新弹窗
 async function saveInboundModal(id, nodeId) {
@@ -1732,12 +1760,14 @@ async function saveInboundModal(id, nodeId) {
   if (!port || port < 1 || port > 65535) return showToast('请填写有效端口（1-65535）', 'err');
   const advanced = collectInboundAdvanced('ib'); if (!advanced) return;
   const r = collectInboundReality('ib');
-  const rerr = validateInboundReality('ib', r); if (rerr) return showToast(rerr, 'err');
-  const isReality = r.security === 'reality';
-  const d = await api('PUT', '/inbounds/' + id, { name: val('ib_name'), protocol: val('ib_proto'), port, transport: val('ib_trans'), tls_enabled: isReality ? false : chk('ib_tls'), enabled: chk('ib_enabled'), auto_heal_interval: +val('ib_ahinterval'), cert_id: isReality ? 0 : (val('ib_cert') ? +val('ib_cert') : null), security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback });
+  const certId = val('ib_cert') ? +val('ib_cert') : 0;
+  const secErr = validateInboundSecurity('ib', r, certId); if (secErr) return showToast(secErr, 'err');
+  const isTLS = r.security === 'tls';
+  const d = await api('PUT', '/inbounds/' + id, { name: val('ib_name'), protocol: val('ib_proto'), port, transport: val('ib_trans'), tls_enabled: isTLS, enabled: chk('ib_enabled'), auto_heal_interval: +val('ib_ahinterval'), cert_id: isTLS ? certId : 0, security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback });
   if (d) {
     const arr = inboundsCache[nodeId] || []; const i = arr.findIndex(x => x.id === id);
-    if (i >= 0) arr[i] = { ...arr[i], name: val('ib_name'), protocol: val('ib_proto'), port, transport: val('ib_trans'), tls_enabled: isReality ? false : chk('ib_tls'), enabled: chk('ib_enabled'), auto_heal_interval: +val('ib_ahinterval'), tls_cert_id: isReality ? 0 : (val('ib_cert') ? +val('ib_cert') : null), security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback };
+    if (i >= 0) arr[i] = { ...arr[i], name: val('ib_name'), protocol: val('ib_proto'), port, transport: val('ib_trans'), tls_enabled: isTLS, enabled: chk('ib_enabled'), auto_heal_interval: +val('ib_ahinterval'), tls_cert_id: isTLS ? certId : 0, security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback };
+    await loadAllInbounds();
     await afterInboundSaved(nodeId, '入站', d.deployment); renderSidebar(); await showEditInbound(id, nodeId);
   }
 }
@@ -1765,8 +1795,8 @@ async function renderInboundDetail(id) {
     '<div><label>自动修复间隔（分钟，0=不修复）</label><input id="ib_ahinterval" type="number" min="0" value="' + (inb.auto_heal_interval || 0) + '"></div>' +
     '<div><label>协议</label><select id="ib_proto"><option ' + (inb.protocol === 'vmess' ? 'selected' : '') + '>vmess</option><option ' + (inb.protocol === 'vless' ? 'selected' : '') + '>vless</option><option ' + (inb.protocol === 'trojan' ? 'selected' : '') + '>trojan</option><option ' + (inb.protocol === 'ss' ? 'selected' : '') + '>ss</option><option ' + (inb.protocol === 'socks' ? 'selected' : '') + '>socks</option><option ' + (inb.protocol === 'http' ? 'selected' : '') + '>http</option></select></div>' +
     '<div><label>传输</label><select id="ib_trans" onchange="toggleInboundTransport(\'ib\')"><option ' + (inb.transport === 'tcp' || !inb.transport ? 'selected' : '') + '>tcp</option><option ' + (inb.transport === 'ws' ? 'selected' : '') + '>ws</option><option ' + (inb.transport === 'grpc' ? 'selected' : '') + '>grpc</option></select></div>' +
-    '<div><label>TLS</label><input id="ib_tls" type="checkbox" ' + (inb.tls_enabled ? 'checked' : '') + ' onchange="toggleCertRow()"></div>' +
-    '<div id="ib_cert_row" style="' + (inb.tls_enabled ? '' : 'display:none;') + '"><label>TLS 证书（可选）</label><select id="ib_cert">' + certOptions(inb.tls_cert_id) + '</select></div>' +
+    '<div><label>安全层</label><select id="ib_sec" onchange="onInboundSecurityChange(\'ib\')">' + securityOptions(securityOf(inb)) + '</select></div>' +
+    '<div id="ib_cert_row" style="' + (securityOf(inb) === 'tls' ? '' : 'display:none;') + '"><label>证书（TLS 必选）</label><select id="ib_cert">' + certOptions(inb.tls_cert_id) + '</select></div>' +
     '<div>' + (inb.port_auto_fixed ? '<span class="badge warn">已自动更换端口</span>' : '<span></span>') + '</div>' +
     '</div>' + inboundAdvancedFields('ib', inb) + inboundRealityBlock('ib', inb) +
     '<p class="muted" style="margin-top:12px">停用的入站不会下发给节点；开启自动下发时，保存后会立即应用。</p>' +
@@ -1789,12 +1819,14 @@ async function saveInbound(id) {
   if (!nodeId) nodeId = inboundNodeId(id);
   const advanced = collectInboundAdvanced('ib'); if (!advanced) return;
   const r = collectInboundReality('ib');
-  const rerr = validateInboundReality('ib', r); if (rerr) return showToast(rerr, 'err');
-  const isReality = r.security === 'reality';
-  const d = await api('PUT', '/inbounds/' + id, { name: val('ib_name'), protocol: val('ib_proto'), port, transport: val('ib_trans'), tls_enabled: isReality ? false : chk('ib_tls'), enabled: chk('ib_enabled'), auto_heal_interval: +val('ib_ahinterval'), cert_id: isReality ? 0 : (val('ib_cert') ? +val('ib_cert') : null), security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback });
+  const certId = val('ib_cert') ? +val('ib_cert') : 0;
+  const secErr = validateInboundSecurity('ib', r, certId); if (secErr) return showToast(secErr, 'err');
+  const isTLS = r.security === 'tls';
+  const d = await api('PUT', '/inbounds/' + id, { name: val('ib_name'), protocol: val('ib_proto'), port, transport: val('ib_trans'), tls_enabled: isTLS, enabled: chk('ib_enabled'), auto_heal_interval: +val('ib_ahinterval'), cert_id: isTLS ? certId : 0, security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback });
   if (d) {
     const arr = inboundsCache[nodeId] || []; const i = arr.findIndex(x => x.id === id);
-    if (i >= 0) arr[i] = { ...arr[i], name: val('ib_name'), protocol: val('ib_proto'), port, transport: val('ib_trans'), tls_enabled: isReality ? false : chk('ib_tls'), enabled: chk('ib_enabled'), auto_heal_interval: +val('ib_ahinterval'), tls_cert_id: isReality ? 0 : (val('ib_cert') ? +val('ib_cert') : null), security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback };
+    if (i >= 0) arr[i] = { ...arr[i], name: val('ib_name'), protocol: val('ib_proto'), port, transport: val('ib_trans'), tls_enabled: isTLS, enabled: chk('ib_enabled'), auto_heal_interval: +val('ib_ahinterval'), tls_cert_id: isTLS ? certId : 0, security: r.security, reality_dest: r.reality_dest, reality_server_names: r.reality_server_names, reality_spider_x: r.reality_spider_x, reality_short_ids: r.reality_short_ids, stream_settings: advanced.streamSettings, fallback: advanced.fallback };
+    await loadAllInbounds();
     await afterInboundSaved(nodeId, '入站', d.deployment); renderSidebar(); renderInboundDetail(id);
   }
 }
@@ -1838,11 +1870,11 @@ async function delClient(id, inboundId) {
     renderSidebar();
     const nodeId = inboundNodeId(inboundId);
     await afterConfigSaved(nodeId, '客户端删除');
-    // 编辑入站弹窗内删除：编辑窗保留并刷新；独立页：关闭弹窗刷新页面
+    // 编辑入站弹窗内删除：编辑窗保留并刷新；独立入站页：留在当前入站页刷新；客户端详情页：返回所属入站页
     const ed = document.getElementById('client_editor');
     if (ed) { await showEditInbound(inboundId, nodeId); }
     else if (deletingCurrentPage) { closeModal(); navigate('/inbounds/' + inboundId + '?node=' + (nodeId || '')); }
-    else if (nodeId) { closeModal(); renderNodeDetail(nodeId); }
+    else if (sel.type === 'node' && nodeId) { closeModal(); renderNodeDetail(nodeId); }
     else { closeModal(); renderInboundDetail(inboundId); }
   }
 }
@@ -1987,12 +2019,12 @@ async function renderSubDetail(id) {
     '<div class="inblist">' + subInboundChecklist(selectedIds) + '</div>' +
     '<div class="btnrow">' +
     '<button onclick="withBusy(this, () => saveSub(' + g.id + '))">保存</button>' +
-    '<button onclick="copyText(\'' + url + '\')">复制链接</button>' +
-    '<button class="secondary" onclick="copySubContent(\'' + g.token + '\')">复制配置</button>' +
+    '<button onclick="copyText(\'' + esc(url).replace(/'/g, "\\'") + '\')">复制链接</button>' +
+    '<button class="secondary" onclick="copySubContent(\'' + encodeURIComponent(g.token) + '\')">复制配置</button>' +
     '<button class="danger" onclick="delSub(' + g.id + ')">删除</button></div>' +
     '<div class="qr">' +
     '<h3 style="margin:0">订阅二维码</h3>' +
-    '<img src="' + API + '/qr/' + g.token + '" width="160" height="160" alt="订阅二维码">' +
+    '<img src="' + API + '/qr/' + encodeURIComponent(g.token) + '" width="160" height="160" alt="订阅二维码">' +
     '<div class="muted link">' + esc(url) + '</div></div></div>' +
     '<div class="card"><h2>节点列表（' + (d.members || []).length + '）</h2>' +
     ((d.members || []).length ?
@@ -2033,7 +2065,7 @@ function subInboundChecklist(selected) {
       const chk = selected.includes(inb.id) ? 'checked' : '';
       const cls = clientsCache[inb.id] || [];
       h += '<div class="subinb">' +
-        '<label class="chk"><input type="checkbox" name="sub_inb" value="' + inb.id + '" ' + chk + ' onchange="toggleInbClients(this,' + inb.id + ')"> <b>' + esc(nodeName) + '</b> · ' + esc(inboundLabel(inb)) + ' <span class="badge">' + esc(inb.protocol || '?') + '</span>' + (inb.tls_enabled ? ' 🔒' : '') + '</label>' +
+        '<label class="chk"><input type="checkbox" name="sub_inb" value="' + inb.id + '" ' + chk + ' onchange="toggleInbClients(this,' + inb.id + ')"> <b>' + esc(nodeName) + '</b> · ' + esc(inboundLabel(inb)) + ' <span class="badge">' + esc(inb.protocol || '?') + '</span> ' + securityPill(inb) + '</label>' +
         (cls.length ? '<div class="subcli">' + cls.map(c =>
           '<label class="chk"><input type="checkbox" name="sub_cli" value="' + c.id + '" data-inb="' + inb.id + '" ' + (subClientSelected(inb.id, c.id) ? 'checked' : '') + ' onchange="toggleSubInbByClients(' + inb.id + ')"> ' + esc(c.alias || c.uuid.slice(0, 8)) + '</label>'
         ).join('') + '</div>' : '') +
@@ -2069,9 +2101,10 @@ function buildSubFilters(base) {
   let f = {};
   if (base && base.trim()) { try { f = JSON.parse(base); } catch (e) { showToast('已有筛选解析失败', 'err'); return null; } }
   f.inbound_ids = ids;
-  // 仅当勾选客户端数量小于其所属入站的客户端总数时写 client_ids（表示精确到部分客户端）
-  const totalCli = Array.from(document.querySelectorAll('input[name=sub_cli]')).length;
-  if (cliIds.length && cliIds.length < totalCli) f.client_ids = cliIds; else delete f.client_ids;
+  // 仅当勾选客户端数量小于「已勾选入站」下的客户端总数时写 client_ids（避免勾选整个入站时把当前客户端写死）
+  const selectedInbSet = new Set(ids);
+  const totalSelectedInbCli = Array.from(document.querySelectorAll('input[name=sub_cli]')).filter(cb => selectedInbSet.has(+cb.dataset.inb)).length;
+  if (cliIds.length && cliIds.length < totalSelectedInbCli) f.client_ids = cliIds; else delete f.client_ids;
   return JSON.stringify(f);
 }
 function subFmtOptions(cur) {
@@ -2255,7 +2288,9 @@ async function saveNotifier(id) {
 }
 async function testNotifier(id) {
   const d = await api('POST', '/notifiers/' + id + '/test');
-  if (d && d.ok) showToast('测试消息已发送', 'ok');
+  if (!d) return;
+  if (d.ok) showToast('测试消息已发送', 'ok');
+  else showToast('测试发送失败：' + (d.error || '未知错误'), 'err');
 }
 async function delNotifier(id) {
   if (!await confirmModal('确认删除该通知渠道？')) return;
@@ -2373,6 +2408,7 @@ function showCreateCert() {
     '<label>Cloudflare 邮箱（可选）</label><input id="m_cfemail" placeholder="admin@example.com">' +
     '<label>Cloudflare API Token</label><input id="m_cftoken" type="password">' +
     '<label class="chk"><input type="checkbox" id="m_autorenew" checked> 自动续签</label>' +
+    '<p class="muted">证书通过 Cloudflare DNS-01 签发，通常耗时 30–90 秒，点击后请耐心等待勿关闭页面。</p>' +
     '<div class="btnrow"><button onclick="withBusy(this, doCreateCert)">申请并分发</button><button class="secondary" onclick="closeModal()">取消</button></div>');
 }
 async function doCreateCert() {

@@ -101,16 +101,22 @@ func ChangePassword(c *gin.Context) {
 		c.JSON(500, gin.H{"error": "internal error"})
 		return
 	}
+	newVersion := admin.TokenVersion + 1
 	if err := store.DB.Model(&admin).Updates(map[string]interface{}{
 		"password_hash":   hash,
 		"must_change_pwd": false,
-		"token_version":   gorm.Expr("token_version + 1"), // 递增使已签发旧 token 失效
+		"token_version":   newVersion, // 递增使已签发旧 token 失效
 	}).Error; err != nil {
 		c.JSON(500, gin.H{"error": "internal error"})
 		return
 	}
+	newToken, err := auth.IssueJWT(admin.Username, newVersion)
+	if err != nil {
+		c.JSON(500, gin.H{"error": "internal error"})
+		return
+	}
 	slog.Info("audit", "action", "admin_change_password", "username", admin.Username)
-	c.JSON(200, gin.H{"ok": true})
+	c.JSON(200, gin.H{"ok": true, "token": newToken})
 }
 
 // ---- 节点 CRUD ----
@@ -285,6 +291,7 @@ func UpdateNode(c *gin.Context) {
 	}
 	var body struct {
 		Name                *string  `json:"name"`
+		Address             *string  `json:"address"`
 		Region              *string  `json:"region"`
 		City                *string  `json:"city"`
 		Latitude            *float64 `json:"latitude"`
@@ -302,6 +309,14 @@ func UpdateNode(c *gin.Context) {
 	updates := map[string]interface{}{}
 	if body.Name != nil {
 		updates["name"] = *body.Name
+	}
+	if body.Address != nil {
+		addr := strings.TrimSpace(*body.Address)
+		if _, _, err := net.SplitHostPort(addr); err != nil {
+			c.JSON(400, gin.H{"error": "节点地址格式不正确，请使用 host:port"})
+			return
+		}
+		updates["address"] = addr
 	}
 	if body.Region != nil {
 		updates["region"] = *body.Region
