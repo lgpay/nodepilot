@@ -30,6 +30,10 @@ func Init(dbPath string) error {
 	if err != nil {
 		return err
 	}
+	// SQLite 单写者模型：限制最大连接数为 1，避免高并发写入下锁争用与 SQLITE_BUSY
+	if sqlDB, err := db.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(1)
+	}
 	DB = db
 	if err := db.AutoMigrate(
 		&model.Admin{},

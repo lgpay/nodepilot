@@ -87,3 +87,47 @@ func TestHeartbeatForbiddenSuspendsXray(t *testing.T) {
 		t.Fatalf("expected xraySuspended=false after HTTP 200 heartbeat")
 	}
 }
+
+func TestTrafficUploadRetainsPendingOnFailure(t *testing.T) {
+	pendingTrafficMu.Lock()
+	pendingTraffic = map[string]*trafficStatItem{}
+	pendingTrafficMu.Unlock()
+
+	var status int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(status)
+	}))
+	defer srv.Close()
+
+	SetConfig(AgentConfig{
+		Token:     "test-token",
+		NodeID:    "1",
+		ServerURL: srv.URL,
+	})
+
+	// First attempt fails with HTTP 500 -> pending delta must be retained.
+	status = http.StatusInternalServerError
+	items := mergePendingTraffic(map[string]*trafficStatItem{
+		"u1": {Email: "u1", Up: 100, Down: 200},
+	})
+	uploadTrafficItems(items)
+
+	pendingTrafficMu.Lock()
+	cur := pendingTraffic["u1"]
+	pendingTrafficMu.Unlock()
+	if cur == nil || cur.Up != 100 || cur.Down != 200 {
+		t.Fatalf("expected failed upload to retain pending traffic, got %#v", cur)
+	}
+
+	// Second attempt succeeds -> pending delta is cleared.
+	status = http.StatusOK
+	items = mergePendingTraffic(nil)
+	uploadTrafficItems(items)
+
+	pendingTrafficMu.Lock()
+	_, exists := pendingTraffic["u1"]
+	pendingTrafficMu.Unlock()
+	if exists {
+		t.Fatalf("expected pending traffic to be cleared after HTTP 200")
+	}
+}

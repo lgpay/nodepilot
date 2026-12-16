@@ -1,7 +1,11 @@
 // Package taskqueue provides a small bounded in-process worker queue.
 package taskqueue
 
-import "sync"
+import (
+	"log"
+	"runtime/debug"
+	"sync"
+)
 
 type Job func()
 
@@ -32,7 +36,11 @@ func (q *Queue) run() {
 	defer q.workers.Done()
 	for job := range q.jobs {
 		func() {
-			defer func() { _ = recover() }()
+			defer func() {
+				if r := recover(); r != nil {
+					log.Printf("[taskqueue] job panic recovered: %v\n%s", r, debug.Stack())
+				}
+			}()
 			job()
 		}()
 	}

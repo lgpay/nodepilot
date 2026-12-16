@@ -35,8 +35,25 @@ OUT="$BACKUP_DIR/nodepilot_${TS}.db"
 sqlite3 "file:${DB}?mode=ro" ".backup '${OUT}'"
 echo "已备份到 $OUT ($(du -h "$OUT" | cut -f1))"
 
+# 同步备份同目录持久化密钥文件（若未通过环境变量注入 NP_MASTER_KEY，异机恢复时必须一起恢复）
+DB_DIR=$(dirname "$DB")
+for keyfile in .nodepilot_master_key .nodepilot_jwt_secret; do
+  if [ -f "$DB_DIR/$keyfile" ]; then
+    install -m 600 "$DB_DIR/$keyfile" "$BACKUP_DIR/${keyfile#.}_${TS}"
+    echo "已备份密钥文件到 $BACKUP_DIR/${keyfile#.}_${TS} (权限 0600)"
+  fi
+done
+if [ ! -f "$DB_DIR/.nodepilot_master_key" ]; then
+  echo "提示：未在 $DB_DIR 发现 .nodepilot_master_key；若使用环境变量 NP_MASTER_KEY，请务必妥善另存该密钥，否则异机恢复后加密字段无法解密。"
+fi
+
 # 清理旧备份，仅保留最近 $KEEP 份
 ls -1t "$BACKUP_DIR"/nodepilot_*.db 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r old; do
   rm -f "$old"
   echo "已清理旧备份: $old"
+done
+for prefix in nodepilot_master_key_ nodepilot_jwt_secret_; do
+  ls -1t "$BACKUP_DIR"/${prefix}* 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r old; do
+    rm -f "$old"
+  done
 done

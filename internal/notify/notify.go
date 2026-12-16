@@ -240,17 +240,26 @@ type wecomConfig struct {
 // WeComSender 企业微信自建应用消息：先 gettoken 取 access_token，再 message/send。
 type WeComSender struct{ cfg wecomConfig }
 
+type wecomTokenEntry struct {
+	token  string
+	expire time.Time
+}
+
 var (
-	wecomTokenCache  string
-	wecomTokenExpire time.Time
-	wecomTokenMu     sync.Mutex
+	wecomTokenCache = map[string]wecomTokenEntry{}
+	wecomTokenMu    sync.Mutex
 )
 
+func (s *WeComSender) cacheKey() string {
+	return fmt.Sprintf("%s:%d:%s", s.cfg.CorpID, s.cfg.AgentID, s.cfg.CorpSecret)
+}
+
 func (s *WeComSender) getToken() (string, error) {
+	key := s.cacheKey()
 	wecomTokenMu.Lock()
 	defer wecomTokenMu.Unlock()
-	if wecomTokenCache != "" && time.Now().Before(wecomTokenExpire) {
-		return wecomTokenCache, nil
+	if e, ok := wecomTokenCache[key]; ok && e.token != "" && time.Now().Before(e.expire) {
+		return e.token, nil
 	}
 	u := fmt.Sprintf("https://qyapi.weixin.qq.com/cgi-bin/gettoken?corpid=%s&corpsecret=%s",
 		s.cfg.CorpID, s.cfg.CorpSecret)
@@ -266,13 +275,15 @@ func (s *WeComSender) getToken() (string, error) {
 	if resp.ErrCode != 0 {
 		return "", fmt.Errorf("wecom gettoken errcode=%d %s", resp.ErrCode, resp.ErrMsg)
 	}
-	wecomTokenCache = resp.AccessToken
 	exp := resp.ExpiresIn
 	if exp <= 0 {
 		exp = 7200
 	}
-	wecomTokenExpire = time.Now().Add(time.Duration(exp-200) * time.Second)
-	return wecomTokenCache, nil
+	wecomTokenCache[key] = wecomTokenEntry{
+		token:  resp.AccessToken,
+		expire: time.Now().Add(time.Duration(exp-200) * time.Second),
+	}
+	return resp.AccessToken, nil
 }
 
 func (s *WeComSender) Send(title, body string) error {

@@ -75,8 +75,8 @@ func ChangePassword(c *gin.Context) {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
-	if body.NewPassword == "" {
-		c.JSON(400, gin.H{"error": "新密码不能为空"})
+	if len(body.NewPassword) < 8 {
+		c.JSON(400, gin.H{"error": "新密码长度不能少于 8 位"})
 		return
 	}
 	authz := c.GetHeader("Authorization")

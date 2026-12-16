@@ -32,7 +32,11 @@ func InitACLTemplate(rulesDir string) {
 	log.Printf("[acl] ACL4SSR 模板已加载: %s (groups=%d rules=%d)", path, len(tpl.Groups), len(tpl.Rules))
 }
 
-const ruleCacheTTL = 24 * time.Hour
+const (
+	ruleCacheTTL     = 24 * time.Hour
+	maxRuleFileBytes = 10 << 20 // 单个规则文件读取上限 10MB，防异常响应打爆内存
+	maxRuleCacheSize = 256      // 内存缓存条目上限，防止无界增长
+)
 
 type ruleCacheEntry struct {
 	content string
@@ -151,8 +155,8 @@ func fetchRule(name string) (string, bool) {
 	if resp.StatusCode != http.StatusOK {
 		return "", false
 	}
-	raw, err := io.ReadAll(resp.Body)
-	if err != nil {
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxRuleFileBytes+1))
+	if err != nil || len(raw) > maxRuleFileBytes {
 		return "", false
 	}
 	return cleanRuleList(string(raw)), true
@@ -174,6 +178,29 @@ func cleanRuleList(raw string) string {
 
 func cacheRule(name, content string, expire time.Time) {
 	ruleMemCacheMu.Lock()
+	if _, exists := ruleMemCache[name]; !exists && len(ruleMemCache) >= maxRuleCacheSize {
+		now := time.Now()
+		evicted := false
+		for k, v := range ruleMemCache {
+			if !v.expire.After(now) {
+				delete(ruleMemCache, k)
+				evicted = true
+			}
+		}
+		if !evicted {
+			// 全部未过期时淘汰最早过期的条目
+			var oldestKey string
+			var oldestExp time.Time
+			for k, v := range ruleMemCache {
+				if oldestKey == "" || v.expire.Before(oldestExp) {
+					oldestKey, oldestExp = k, v.expire
+				}
+			}
+			if oldestKey != "" {
+				delete(ruleMemCache, oldestKey)
+			}
+		}
+	}
 	ruleMemCache[name] = ruleCacheEntry{content: content, expire: expire}
 	ruleMemCacheMu.Unlock()
 	if RulesCacheDir != "" {

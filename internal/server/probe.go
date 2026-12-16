@@ -320,13 +320,11 @@ func probeNode(node model.Node) {
 		if ps.wasOfflineNow(node.ID) && prev != "ok" {
 			ps.setOffline(node.ID, false)
 			notify.Dispatch("node_recovered", "✅ 节点恢复提醒", fmt.Sprintf("节点「%s」心跳恢复，已上线", node.Name))
-			// 离线期间可能改过配置：恢复时自动把当前配置重推一次（与心跳恢复路径互补，
-			// 此处覆盖「端口/自愈恢复」而心跳路径覆盖「心跳恢复」，二者互斥不重复推送）。
-			go func(n model.Node) {
-				if _, err := syncNode(n); err != nil {
-					log.Printf("[probe] auto-sync on recovery node=%d failed: %v", n.ID, err)
-				}
-			}(node)
+			// 离线期间可能改过配置：恢复时通过受控部署队列自动把当前配置重推一次（与心跳恢复路径互补，
+			// 且优雅退出时会等待队列排空）。
+			if !enqueueRecoverySync(node) {
+				log.Printf("[probe] recovery sync queue full for node=%d", node.ID)
+			}
 		}
 	}
 }
@@ -357,7 +355,8 @@ func selfHeal(node model.Node, in model.Inbound) {
 
 	used := map[int]bool{}
 	var others []model.Inbound
-	store.DB.Where("node_id = ? AND enabled = ?", node.ID, true).Find(&others)
+	// 必须包含禁用入站的端口，避免命中 (node_id, port) 唯一索引冲突
+	store.DB.Where("node_id = ?", node.ID).Find(&others)
 	for _, o := range others {
 		used[o.Port] = true
 	}
@@ -368,19 +367,22 @@ func selfHeal(node model.Node, in model.Inbound) {
 	}
 
 	oldPort := in.Port
-	store.DB.Model(&model.Inbound{}).Where("id = ?", in.ID).Updates(map[string]interface{}{
+	if err := store.DB.Model(&model.Inbound{}).Where("id = ?", in.ID).Updates(map[string]interface{}{
 		"port":            newPort,
 		"port_auto_fixed": true,
 		"heal_count":      in.HealCount + 1,
-	})
+	}).Error; err != nil {
+		log.Printf("[probe] node=%d inbound=%d update port %d -> %d failed: %v", node.ID, in.ID, oldPort, newPort, err)
+		return
+	}
 	ps.setConn(in.ID, "fail")           // 新端口待下一轮探测确认
 	ps.setLastProbe(in.ID, time.Time{}) // 重置探测调度，下一轮立即探测新端口
 	log.Printf("[probe] node=%d inbound=%d self-heal: port %d -> %d", node.ID, in.ID, oldPort, newPort)
 
-	notifyHealed(node, in, oldPort, newPort)
-
 	if _, err := syncNode(node); err != nil {
 		log.Printf("[probe] node=%d re-dispatch failed: %v", node.ID, err)
+	} else {
+		notifyHealed(node, in, oldPort, newPort)
 	}
 	ps.setHeal(node.ID, att+1)
 	ps.setLastHeal(node.ID, time.Now())
