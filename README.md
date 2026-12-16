@@ -18,7 +18,7 @@ NodePilot 让你用**一台管理服务器**集中配置 / 下发 `vmess` 等多
 - 节点心跳上报、连通性自检与端口自愈（CPU/内存指标暂不上报）
 - 订阅分组与订阅链接：vmess / clash / surfboard / loon / sip008，ACL4SSR 分流规则（自托管镜像）
 - 证书管理：Let's Encrypt + Cloudflare DNS-01 泛域名证书，自动续签与分发
-- 预警通知：邮件 / 企业微信 / Telegram
+- 预警通知：邮件 / 企业微信 / 飞书 / Telegram
 
 ## 架构
 
@@ -191,7 +191,7 @@ NP_SERVER=http://<管理端IP>:8080 NP_TOKEN=<节点TOKEN> NP_NODE_ID=1 \
 环境变量可覆盖：`NP_ADDR`（默认 `:8081`，须与注册节点时 `address` 端口一致）、`NP_XRAY`、`NP_CONFIG_DIR`、`NP_INSTALL_DIR`、`NP_BINARY_URL`。
 管理菜单：`bash install-agent.sh` 可选 安装 / 启动 / 停止 / 重启 / 状态 / 配置 / 卸载；`bash install-agent.sh uninstall` 卸载。
 
-> agent 二进制从 GitHub Release `v1.2.5` 下载，并自动校验 SHA256（当前仓库为 public）。私有化部署可设置 `NP_BINARY_URL` 指向自托管地址；自定义地址需由运维自行保证完整性。
+> agent 二进制从 GitHub Release `v1.3.0` 下载，并自动校验 SHA256（当前仓库为 public）。私有化部署可设置 `NP_BINARY_URL` 指向自托管地址；自定义地址需由运维自行保证完整性。
 
 ### ACL4SSR 规则同步
 
