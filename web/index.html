@@ -8,527 +8,600 @@
 <link rel="alternate icon" href="/favicon.ico">
 <style>
   :root {
-    --bg: #f6f7f9; --card: #ffffff; --border: #e6e9ee; --text: #1c1f26; --muted: #7c8494;
-    --primary: #2563eb; --primary-strong: #1d4ed8; --primary-soft: #eaf1fe;
-    --danger: #dc2626; --danger-strong: #b91c1c; --danger-soft: #fdecec;
-    --ok: #16a34a; --ok-soft: #e9f6ee; --warn: #d97706; --warn-soft: #fdf3e5;
-    --header-bg: #ffffff; --header-fg: #1c1f26; --header-accent: #2563eb;
-    --sidebar-bg: #ffffff; --sidebar-fg: #4b5563; --sidebar-hover: #f3f5f8; --sidebar-act: #eaf1fe;
-    --input-bg: #ffffff; --input-border: #d8dce3; --input-dis: #f2f3f5;
-    --code-bg: #f3f5f8; --code-fg: #3f4754;
-    --shadow: 0 1px 3px rgba(16,24,40,.07);
-    --shadow-lg: 0 12px 32px rgba(16,24,40,.15);
-    --radius: 10px; --radius-sm: 6px; --radius-pill: 999px;
-    --maxw: 1180px;
+    --bg: #f4f6fa; --card: #ffffff; --surface-2: #f8fafc; --border: #e2e8f0;
+    --text: #141c2b; --muted: #64748b;
+    --primary: #1664ad; --primary-strong: #12528f; --primary-soft: rgba(22,100,173,.1);
+    --on-primary: #ffffff;
+    --danger: #c82333; --danger-strong: #a71d2a; --danger-soft: rgba(200,35,51,.1);
+    --ok: #14764c; --ok-soft: rgba(20,118,76,.12);
+    --warn: #9a6700; --warn-soft: rgba(154,103,0,.12);
+    --header-bg: #ffffff; --header-fg: #141c2b; --header-accent: #1664ad;
+    --sidebar-bg: #ffffff; --sidebar-fg: #475569; --sidebar-hover: #f1f5f9; --sidebar-act: rgba(22,100,173,.1);
+    --input-bg: #ffffff; --input-border: #cbd5e1; --input-dis: #f1f5f9;
+    --code-bg: #0f172a; --code-fg: #7ee787;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.03);
+    --shadow-lg: 0 20px 50px rgba(15,23,42,.22);
+    --radius: 12px; --radius-sm: 8px; --radius-pill: 999px;
+    --maxw: 1480px;
   }
-  [data-theme="dark"] {
-    --bg: #0f1116; --card: #171a21; --border: #262c38; --text: #e6eaf1; --muted: #8b94a6;
-    --primary: #3b82f6; --primary-strong: #60a5fa; --primary-soft: #1a2740;
-    --danger: #f87171; --danger-strong: #fca5a5; --danger-soft: #3a2226;
-    --ok: #4ade80; --ok-soft: #142b1d; --warn: #fbbf24; --warn-soft: #332912;
-    --header-bg: #0d0f14; --header-fg: #e6eaf1; --header-accent: #3b82f6;
-    --sidebar-bg: #0d0f14; --sidebar-fg: #a0a9ba; --sidebar-hover: #1a1e28; --sidebar-act: #1a2740;
-    --input-bg: #13161d; --input-border: #2c3340; --input-dis: #1a1d25;
-    --code-bg: #0d0f14; --code-fg: #7ee787;
-    --shadow: 0 1px 3px rgba(0,0,0,.4);
-    --shadow-lg: 0 12px 32px rgba(0,0,0,.45);
-  }
+
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-    margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column;
-    font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    margin: 0; background: var(--bg); color: var(--text);
+    height: 100vh; display: flex; flex-direction: column;
+    font-size: 14px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
-  a { color: var(--primary); }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
-  header { background: var(--header-bg); color: var(--header-fg); padding: 0 18px; height: 52px; display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; border-bottom: 1px solid var(--border); z-index: 5; }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-home { display:flex; align-items:center; gap:10px; color:inherit; text-decoration:none; border-radius:6px; }
-  .brand-home:hover { color:var(--primary); }
-  .brand .logo { width: 26px; height: 26px; border-radius: 6px; display: block; object-fit: contain; }
-  header h1 { font-size: 16px; margin: 0; font-weight: 700; letter-spacing: .2px; }
-  header .right { display: flex; align-items: center; gap: 9px; }
-  header .right .chk { color: var(--header-fg); }
-  header .right button { color: var(--header-fg); border-color: var(--input-border); }
-  header .right button:hover { background: var(--sidebar-hover); border-color: var(--muted); color: var(--header-fg); }
-  .burger { display: none; background: transparent; color: var(--header-fg); border: 0; font-size: 20px; cursor: pointer; padding: 0 6px; }
+  /* ---- Header ---- */
+  header {
+    background: var(--header-bg); color: var(--header-fg);
+    padding: 0 22px; height: 60px; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    border-bottom: 1px solid var(--border); z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-home {
+    display: inline-flex; align-items: center; gap: 10px;
+    color: inherit; text-decoration: none; border-radius: var(--radius-sm);
+  }
+  .brand-home:hover { text-decoration: none; color: var(--primary); }
+  .brand .logo { width: 28px; height: 28px; border-radius: 7px; display: block; object-fit: contain; }
+  header h1 { font-size: 15.5px; margin: 0; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+  .ops-strip {
+    display: flex; align-items: center; gap: 10px; margin-left: 8px;
+    font-size: 12.5px; color: var(--muted);
+  }
+  .ops-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: var(--radius-pill);
+    background: var(--bg); border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .ops-chip b { color: var(--text); font-weight: 600; }
+  .ops-chip .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+  .ops-chip.clickable { cursor: pointer; transition: border-color .15s, background .15s; }
+  .ops-chip.clickable:hover { border-color: var(--primary); background: var(--primary-soft); }
+  header .right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .user-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: var(--radius-pill);
+    background: var(--bg); border: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted);
+  }
+  .user-chip b { color: var(--text); font-weight: 600; }
+  .burger {
+    display: none; background: transparent; color: var(--header-fg);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 18px; cursor: pointer; width: 36px; height: 36px;
+    padding: 0; margin: 0; min-height: 0; align-items: center; justify-content: center;
+  }
+  .account-toggle { display: none; margin: 0; }
 
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  /* ---- Shell ---- */
+  #app { flex: 1 1 auto; display: flex; min-height: 0; }
+  .sidebar {
+    width: 244px; flex: 0 0 auto;
+    background: var(--sidebar-bg); color: var(--sidebar-fg);
+    overflow-y: auto; padding: 16px 12px 24px;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+  }
+  .main {
+    flex: 1 1 auto; min-width: 0; overflow-y: auto;
+    padding: 28px 34px 56px;
+  }
+  .main > * { max-width: var(--maxw); margin-left: auto; margin-right: auto; }
+
+  /* ---- Sidebar Nav ---- */
+  .sb-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--muted); margin: 18px 10px 6px;
+    text-transform: uppercase; letter-spacing: .06em; font-weight: 700;
+  }
+  .sb-head:first-child { margin-top: 2px; }
+  .ti {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 40px; padding: 8px 11px; margin: 2px 0;
+    border-radius: var(--radius-sm); cursor: pointer;
+    font-size: 13.5px; font-weight: 500; color: var(--sidebar-fg);
+    transition: background .14s, color .14s; user-select: none;
+  }
+  .ti:hover { background: var(--sidebar-hover); color: var(--text); }
+  .ti.active { background: var(--sidebar-act); color: var(--primary); font-weight: 600; }
+  .ti .nav-ic {
+    width: 18px; height: 18px; flex: 0 0 auto;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--muted); transition: color .14s;
+  }
+  .ti:hover .nav-ic { color: var(--text); }
+  .ti.active .nav-ic { color: var(--primary); }
+  .ti .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .nav-count {
+    padding: 1px 7px; border-radius: var(--radius-pill);
+    background: var(--bg); color: var(--muted);
+    font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .ti.active .nav-count { background: var(--card); color: var(--primary); }
+  .sb-nodes {
+    margin: 2px 0 6px 14px; padding-left: 10px;
+    border-left: 1px solid var(--border);
+  }
+  .sb-node-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; margin: 1px 0; border-radius: 6px;
+    font-size: 12.5px; color: var(--muted); cursor: pointer;
+    transition: background .12s, color .12s;
+  }
+  .sb-node-item:hover { background: var(--sidebar-hover); color: var(--text); }
+  .sb-node-item.active { background: var(--sidebar-act); color: var(--primary); font-weight: 600; }
+  .sb-node-item .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .sb-node-item .meta { font-size: 11px; opacity: .75; font-variant-numeric: tabular-nums; }
+  .sb-toggle {
+    background: transparent; border: 0; color: var(--muted); cursor: pointer;
+    padding: 2px 4px; margin: 0; min-height: 0; font-size: 11px; border-radius: 4px;
+  }
+  .sb-toggle:hover { background: var(--sidebar-hover); color: var(--text); }
+  .sidebar-foot {
+    margin-top: auto; padding: 12px; border-radius: var(--radius-sm);
+    background: var(--bg); border: 1px solid var(--border);
+    font-size: 12px; color: var(--muted); display: grid; gap: 6px;
+  }
+  .sidebar-foot .sf-row { display: flex; justify-content: space-between; align-items: center; }
+  .sidebar-foot b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* ---- Page Header & Breadcrumb & Tabs ---- */
+  .page-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 16px; margin-bottom: 22px; flex-wrap: wrap;
+  }
+  .page-head .kicker {
+    font-size: 11.5px; font-weight: 600; color: var(--primary);
+    letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px;
+  }
+  .page-head h1 { font-size: 24px; line-height: 1.25; margin: 0; font-weight: 700; letter-spacing: -.02em; }
+  .page-head p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+  .page-head .btnrow { margin: 0; }
+
+  .detail-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; margin-bottom: 20px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .crumb {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    font-size: 14px; color: var(--muted); margin: 0;
+  }
+  .crumb .crumb-link {
+    color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 6px;
+    transition: background .12s, color .12s;
+  }
+  .crumb .crumb-link:hover { background: var(--sidebar-hover); color: var(--text); }
+  .crumb .sep { opacity: .45; user-select: none; }
+  .crumb b { color: var(--text); font-weight: 700; font-size: 16px; }
+  .detail-head .btnrow { margin: 0; }
+
+  .tabs {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px; margin-bottom: 18px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .tab-btn {
+    background: transparent; color: var(--muted); border: 0;
+    padding: 7px 14px; margin: 0; min-height: 34px;
+    border-radius: 7px; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: background .14s, color .14s;
+  }
+  .tab-btn:hover { background: var(--sidebar-hover); color: var(--text); }
+  .tab-btn.active { background: var(--primary-soft); color: var(--primary); }
+  .tab-btn .tab-badge {
+    padding: 0 6px; border-radius: var(--radius-pill);
+    background: var(--bg); color: var(--muted); font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .tab-btn.active .tab-badge { background: var(--card); color: var(--primary); }
+
+  /* ---- Cards & Telemetry ---- */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 22px;
+    margin-bottom: 18px; box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .card-head h2 { margin: 0; }
+  .card h2 { font-size: 15.5px; margin: 0 0 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 14px; margin: 16px 0 10px; color: var(--text); font-weight: 600; }
   .card > h2:first-child, .card > h3:first-child { margin-top: 0; }
-  .card h2 { font-size: 15px; margin: 0 0 16px; font-weight: 650; display: flex; align-items: center; gap: 6px; }
-  .card h3 { font-size: 13px; margin: 18px 0 10px; color: var(--muted); font-weight: 600; }
-  .card h3:first-child { margin-top: 0; }
-  label { display: block; font-size: 12.5px; margin: 12px 0 5px; color: var(--muted); font-weight: 500; }
-  input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--input-border); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text); font-size: 13px; transition: border-color .15s, box-shadow .15s; font-family: inherit; }
+
+  .telemetry-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(160px, 1fr));
+    gap: 14px; margin-bottom: 18px;
+  }
+  .telemetry-grid.compact { grid-template-columns: repeat(3, minmax(160px, 1fr)); }
+  .telemetry {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .telemetry::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--primary); opacity: .7;
+  }
+  .telemetry.green::before { background: var(--ok); }
+  .telemetry.amber::before { background: var(--warn); }
+  .telemetry .t-label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .telemetry .t-value {
+    font-size: 26px; font-weight: 750; line-height: 1.2;
+    margin: 6px 0 4px; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  }
+  .telemetry .t-value small { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .telemetry .t-note { font-size: 12px; color: var(--muted); }
+
+  .dash-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+  .dash-stack { display: flex; flex-direction: column; min-width: 0; }
+
+  /* ---- Forms & Controls ---- */
+  label { display: block; font-size: 12.5px; margin: 12px 0 5px; color: var(--muted); font-weight: 600; }
+  input, select, textarea {
+    width: 100%; min-height: 40px; padding: 8px 12px;
+    border: 1px solid var(--input-border); border-radius: var(--radius-sm);
+    background: var(--input-bg); color: var(--text);
+    font-size: 13.5px; font-family: inherit;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=checkbox], input[type=radio] { width: auto; min-height: auto; accent-color: var(--primary); }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-  input:disabled { background: var(--input-dis); color: var(--muted); cursor: default; }
-  button { background: var(--primary); color: #fff; border: 0; padding: 9px 18px; border-radius: var(--radius-sm); cursor: pointer; margin-top: 12px; font-size: 13px; font-weight: 600; transition: background .15s, opacity .15s, transform .08s, box-shadow .15s; box-shadow: 0 1px 2px rgba(16,24,40,.06); }
-  button:hover { background: var(--primary-strong); box-shadow: 0 2px 6px rgba(16,24,40,.12); }
-  button:active { transform: translateY(1px); }
-  button:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
-  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--input-border); box-shadow: none; }
-  button.secondary:hover { background: var(--bg); border-color: var(--muted); box-shadow: none; }
-  [data-theme="dark"] button.secondary { color: var(--text); }
-  button.danger { background: var(--danger); }
-  button.danger:hover { background: var(--danger-strong); }
-  button.small { padding: 5px 12px; font-size: 12px; margin-top: 0; box-shadow: none; }
-  button.sm { padding: 2px 9px; font-size: 11px; margin: 0 0 0 6px; box-shadow: none; }
-  .btnrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
-  .btnrow button { margin-top: 0; }
-  .chk { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; }
-  .chk input { width: auto; margin: 0; accent-color: var(--primary); }
-  .mbar { width: 100%; height: 10px; border-radius: var(--radius-pill); background: var(--input-border); overflow: hidden; }
-  .mbar-fill { height: 100%; border-radius: var(--radius-pill); background: var(--primary); transition: width .4s ease; }
-  .mbar-fill.warn { background: var(--warn); }
-  .mbar-fill.danger { background: var(--danger); }
-  .inblist { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--bg); display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 16px; align-items: start; }
-  .inblist .chk { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .inblist .chk span, .inblist .chk b { white-space: nowrap; }
-  .inblist .chk b { color: var(--text); font-weight: 600; }
-  .subinb { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .subcli { display: flex; flex-wrap: wrap; gap: 2px 12px; padding-left: 22px; }
-  .subcli .chk { font-size: 12px; color: var(--muted); }
-  .qr { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-  .qr img { border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; padding: 6px; }
+  input:disabled, select:disabled { background: var(--input-dis); color: var(--muted); cursor: default; }
+  input[type="text"], input[type="number"], input[type="datetime-local"], textarea, pre, .tbl td { font-variant-numeric: tabular-nums; }
   .row { display: flex; gap: 14px; }
   .row > div { flex: 1; min-width: 0; }
-  .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .field-grid label { margin-top: 0; }
 
-  .tblwrap { overflow: auto; max-height: 460px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
-  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .tbl th, .tbl td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  .tbl th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; position: sticky; top: 0; background: var(--bg); z-index: 1; }
+  button {
+    background: var(--primary); color: var(--on-primary); border: 1px solid transparent;
+    padding: 8px 16px; min-height: 38px; border-radius: var(--radius-sm);
+    cursor: pointer; margin-top: 12px; font-size: 13.5px; font-weight: 600;
+    font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background .14s, border-color .14s, color .14s, transform .08s, opacity .14s;
+  }
+  button:hover { background: var(--primary-strong); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .52; cursor: not-allowed; transform: none; }
+  button.secondary { background: transparent; color: var(--text); border-color: var(--input-border); }
+  button.secondary:hover { background: var(--sidebar-hover); border-color: var(--muted); }
+  button.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(200,35,51,.35); }
+  button.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+  button.small { padding: 5px 12px; min-height: 32px; font-size: 12.5px; margin-top: 0; border-radius: 7px; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+  .btnrow button { margin-top: 0; }
+  .chk {
+    font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px;
+    margin: 0; font-weight: 500; cursor: pointer;
+  }
+
+  /* ---- Tables & Lists ---- */
+  .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .list-toolbar .search { margin: 0; flex: 1; max-width: 320px; min-height: 36px; }
+  .list-count { color: var(--muted); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tblwrap { overflow: auto; max-height: 540px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .tbl th, .tbl td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .tbl th {
+    color: var(--muted); font-weight: 600; font-size: 12px;
+    position: sticky; top: 0; background: var(--bg); z-index: 1;
+  }
   .tbl tbody tr { transition: background .12s; }
   .tbl tbody tr:last-child td { border-bottom: 0; }
   .tbl tbody tr:hover { background: var(--primary-soft); }
-  [data-theme="dark"] .tbl tbody tr:hover { background: rgba(59,130,246,.12); }
-  .search { margin-bottom: 10px; max-width: 280px; }
-  .list-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; }
-  .list-toolbar .search { margin:0; flex:1; }
-  .list-count { color:var(--muted); font:500 10px/1 "JetBrains Mono",Consolas,monospace; white-space:nowrap; }
-  .detail-head { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:0 0 12px; padding-bottom:10px; border-bottom:1px solid var(--border); }
-  .detail-head .crumb { margin:0; min-width:0; }
-  .detail-head .btnrow { margin:0; }
-  .back-btn { padding:5px 10px; min-width:auto; }
-  .filtered-empty { display:none; padding:20px; color:var(--muted); text-align:center; font-size:12px; }
-  .deploy-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
-  .deploy-summary > div { padding:10px; border:1px solid var(--border); background:var(--bg); text-align:center; }
-  .deploy-summary b { display:block; font:600 20px/1.2 "JetBrains Mono",Consolas,monospace; }
-  .deploy-list { max-height:360px; overflow:auto; border:1px solid var(--border); }
-  .deploy-row { display:grid; grid-template-columns:minmax(120px,1fr) 90px minmax(160px,1.3fr); gap:10px; align-items:center; padding:9px 10px; border-bottom:1px solid var(--border); font-size:12px; }
-  .deploy-row:last-child { border-bottom:0; }
-  .deploy-error { color:var(--danger); white-space:normal; word-break:break-word; }
+  .filtered-empty { display: none; padding: 24px; color: var(--muted); text-align: center; font-size: 13px; }
 
-  pre { background: var(--code-bg); color: var(--code-fg); padding: 14px; border-radius: var(--radius-sm); overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 420px; }
-  .badge { display: inline-flex; align-items: center; height: 20px; padding: 0 9px; background: #eef2f7; color: #475569; border-radius: var(--radius-pill); font-size: 11px; font-weight: 600; }
-  [data-theme="dark"] .badge { background: #263041; color: #b6c2d4; }
-  .badge.blue { background: var(--primary-soft); color: var(--primary-strong); }
-  [data-theme="dark"] .badge.blue { color: #93c5fd; }
-  .pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 10px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 600; }
+  .fleet-row {
+    display: grid; grid-template-columns: minmax(180px, 1.5fr) 76px minmax(120px, .9fr) minmax(145px, 1fr) 82px auto;
+    align-items: center; gap: 12px; padding: 13px 6px;
+    border-bottom: 1px solid var(--border); font-size: 13.5px;
+    border-radius: 6px; transition: background .12s;
+  }
+  .fleet-row:hover { background: var(--sidebar-hover); }
+  .fleet-row:last-child { border-bottom: 0; }
+  .fleet-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .fleet-row .node-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .fleet-row .node-region { display: block; margin-top: 2px; padding-left: 16px; font-size: 12px; color: var(--muted); }
+  .fleet-row code { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .dash-grid .fleet-row { grid-template-columns: minmax(0, 1fr) 70px auto; }
+  .dash-grid .fleet-row > :nth-child(3), .dash-grid .fleet-row > :nth-child(4), .dash-grid .fleet-row > :nth-child(5) { display: none; }
+
+  .attention-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 12px; align-items: center; padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .attention-row:last-child { border-bottom: 0; }
+
+  .resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+  .resource-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 8px;
+    box-shadow: var(--shadow); transition: border-color .15s;
+  }
+  .resource-card:hover { border-color: var(--primary); }
+  .resource-card h3 { margin: 2px 0 0; font-size: 15px; color: var(--text); }
+  .resource-card code { font-size: 12.5px; color: var(--muted); }
+  .resource-card .btnrow { margin-top: auto; padding-top: 10px; }
+
+  /* ---- Badges & Pills ---- */
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 8px;
+    border-radius: 6px; font-size: 12px; font-weight: 600;
+    background: var(--bg); color: var(--muted); width: fit-content;
+  }
+  .badge.blue { background: var(--primary-soft); color: var(--primary); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .pill.ok { background: var(--ok-soft); color: var(--ok); }
   .pill.off { background: var(--danger-soft); color: var(--danger); }
   .pill.warn { background: var(--warn-soft); color: var(--warn); }
-  .pill.neutral { background: var(--primary-soft); color: var(--primary-strong); }
+  .pill.neutral { background: var(--bg); color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; display: inline-block; }
+  .dot.on { background: var(--ok); } .dot.off { background: var(--danger); } .dot.warn { background: var(--warn); }
   .ok { color: var(--ok); } .off { color: var(--danger); } .warn { color: var(--warn); }
   .hidden { display: none !important; }
   .muted { color: var(--muted); font-size: 12.5px; }
-  .link { color: var(--primary); word-break: break-all; }
+  .link { color: var(--primary); word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .section-gap { margin-top: 14px; }
 
-  #app { flex: 1 1 auto; display: flex; min-height: 0; }
-  .sidebar { width: 280px; flex: 0 0 auto; background: var(--sidebar-bg); color: var(--sidebar-fg); overflow-y: auto; padding: 12px 10px 24px; border-right: 1px solid var(--border); }
-  .main { flex: 1 1 auto; overflow-y: auto; padding: 22px 26px; }
-  @media (min-width: 1300px) { .main { max-width: var(--maxw); margin: 0 auto; width: 100%; } }
-  .login-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
-  .login-card { width: 100%; max-width: 400px; margin: 0; border-radius: var(--radius); }
+  /* ---- Progress, Charts, Map ---- */
+  .mbar { width: 100%; height: 8px; border-radius: var(--radius-pill); background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
+  .mbar-fill { height: 100%; border-radius: var(--radius-pill); background: var(--primary); transition: width .35s ease; }
+  .mbar-fill.warn { background: var(--warn); }
+  .mbar-fill.danger { background: var(--danger); }
 
-  .sb-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 16px 8px 6px; text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
-  .sb-head:first-child { margin-top: 4px; }
-  .sb-head .sm { background: transparent; color: var(--sidebar-fg); border: 1px solid var(--input-border); margin: 0 0 0 6px; }
-  .sb-head .sm:hover { background: var(--sidebar-hover); color: var(--text); }
-  .ti { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; color: var(--sidebar-fg); transition: background .12s, color .12s; position: relative; }
-  .ti:hover { background: var(--sidebar-hover); color: var(--text); }
-  .ti.active { background: var(--primary-soft); color: var(--primary-strong); font-weight: 600; }
-  .ti.active .muted { color: var(--primary); }
-  .ti .caret { width: 14px; text-align: center; color: var(--muted); user-select: none; flex: 0 0 auto; }
-  .ti.active .caret { color: var(--primary); }
-  .ti .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ti.indent { padding-left: 30px; }
-  .ti.indent2 { padding-left: 52px; }
-  .ti.leaf { padding-left: 30px; cursor: default; color: var(--muted); }
-  .ti.leaf2 { padding-left: 52px; cursor: default; color: var(--muted); }
-  .ti.leaf:hover { background: transparent; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; display: inline-block; }
-  .dot.on { background: var(--ok); } .dot.off { background: var(--danger); } .dot.warn { background: var(--warn); }
+  .world-map {
+    position: relative; width: 100%; aspect-ratio: 2/1; min-height: 220px; overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: radial-gradient(ellipse at 50% 45%, var(--primary-soft), transparent 68%), var(--bg);
+    border: 1px solid var(--border);
+  }
+  .world-map svg { display: block; width: 100%; height: 100%; }
+  .world-map .map-ocean { fill: transparent; }
+  .world-map .map-land { fill: color-mix(in srgb, var(--muted) 22%, transparent); stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: .55; vector-effect: non-scaling-stroke; }
+  .world-map .map-grid { fill: none; stroke: color-mix(in srgb, var(--muted) 18%, transparent); stroke-width: .5; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+  .map-marker { cursor: pointer; }
+  .map-marker .map-halo { opacity: .22; transform-box: fill-box; transform-origin: center; animation: mapPulse 2.4s ease-out infinite; }
+  .map-marker .map-dot { stroke: var(--card); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+  .map-marker.online .map-dot, .map-marker.online .map-halo { fill: var(--ok); }
+  .map-marker.offline .map-dot, .map-marker.offline .map-halo { fill: var(--danger); }
+  .map-marker.mixed .map-dot, .map-marker.mixed .map-halo { fill: var(--warn); }
+  .map-marker text { fill: var(--text); stroke: var(--card); stroke-width: 3px; paint-order: stroke; font: 600 11px/1 inherit; text-anchor: middle; pointer-events: none; }
+  .map-tools { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
+  .map-tools button { width: 30px; min-height: 30px; padding: 0; margin: 0; border: 1px solid var(--border); background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--text); font-size: 16px; }
+  .map-tools button:hover { background: var(--primary-soft); color: var(--primary); }
+  .map-hint { position: absolute; left: 10px; bottom: 8px; z-index: 2; padding: 3px 8px; border-radius: 5px; color: var(--muted); background: color-mix(in srgb, var(--card) 80%, transparent); font-size: 11.5px; pointer-events: none; }
+  .map-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+  .map-legend .key { display: inline-flex; align-items: center; gap: 6px; }
+  .map-legend .swatch { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .map-legend .swatch.offline { background: var(--danger); }
+  .map-legend .swatch.mixed { background: var(--warn); }
+  .map-unlocated { margin-left: auto; }
+  @keyframes mapPulse { 0% { transform: scale(.9); opacity: .3; } 70%, 100% { transform: scale(2.2); opacity: 0; } }
 
-  .crumb { font-size: 14px; margin-bottom: 16px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .crumb b { color: var(--text); }
+  .traffic-line { width: 100%; height: 190px; display: block; overflow: visible; }
+  .traffic-line .grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 5; }
+  .traffic-line .axis { stroke: var(--border); stroke-width: 1; }
+  .traffic-line .line-total { fill: none; stroke: var(--primary); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+  .traffic-line .area-total { fill: var(--primary-soft); opacity: .6; }
+  .traffic-line .point-total { fill: var(--card); stroke: var(--primary); stroke-width: 2; }
+  .traffic-line text { fill: var(--muted); font-size: 11.5px; }
+  .traffic-legend { display: flex; gap: 16px; color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .traffic-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .traffic-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
 
-  .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(8,11,18,.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; overflow: auto; animation: fade .15s ease; }
-  .modal.hidden { display: none; }
-  .modalcard { width: 460px; max-width: 100%; max-height: calc(100vh - 40px); overflow-y: auto; margin: 0; box-shadow: var(--shadow-lg); border-radius: var(--radius); animation: pop .18s ease; }
-  .modalcard.wide { width: 720px; }
-  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
-
-  .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(8px); background: var(--header-bg); color: var(--header-fg); padding: 11px 20px; border-radius: 10px; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; z-index: 1100; font-size: 13px; max-width: 84vw; box-shadow: var(--shadow-lg); font-weight: 500; }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .toast.ok { background: var(--ok); color: #fff; }
-  .toast.err { background: var(--danger); color: #fff; }
-  .toast.warn { background: var(--warn); color: #fff; }
-
-  /* 强制改密横幅 */
-  .banner { display: flex; align-items: center; gap: 12px; background: var(--warn-soft); color: #92600a;
-    border-bottom: 1px solid #f3d28a; padding: 11px 20px; font-size: 13.5px; }
-  [data-theme="dark"] .banner { background: #332a14; color: #ffd98a; border-bottom-color: #5a4a1a; }
-  .banner.hidden { display: none; }
-  .banner .grow { flex: 1; }
-  .banner b { color: var(--danger); }
-
-  .kpis { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
-  .kpi { flex: 1; min-width: 140px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
-  .kv { font-size: 26px; font-weight: 750; color: var(--text); letter-spacing: -.5px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 4px; }
+  .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 18px; }
+  .kv { font-size: 24px; font-weight: 750; color: var(--text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .kl { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .bar { display: inline-block; width: 90px; height: 8px; background: var(--border); border-radius: 5px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
-  .bar span { display: block; height: 100%; background: var(--primary); }
-  .barchart { display: grid; grid-template-columns: repeat(var(--bar-count, 30), minmax(0, 1fr)); align-items: end; gap: clamp(1px, .3vw, 4px); width: 100%; height: 220px; margin-top: 8px; overflow: hidden; padding-bottom: 4px; }
-  .bcol { min-width: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; overflow: visible; }
+  .barchart { display: grid; grid-template-columns: repeat(var(--bar-count, 30), minmax(0, 1fr)); align-items: end; gap: clamp(2px, .35vw, 5px); width: 100%; height: 220px; margin-top: 8px; padding-bottom: 4px; }
+  .bcol { min-width: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
   .bval { display: none; }
-  .bar-v { width: min(70%, 30px); min-width: 2px; height: 180px; background: var(--border); border-radius: 4px 4px 0 0; overflow: hidden; display: flex; align-items: flex-end; }
+  .bar-v { width: min(72%, 28px); min-width: 3px; height: 180px; background: var(--bg); border-radius: 4px 4px 0 0; overflow: hidden; display: flex; align-items: flex-end; }
   .bar-v span { display: block; width: 100%; background: var(--primary); border-radius: 4px 4px 0 0; }
-  .bdate { width: 100%; height: 14px; overflow: visible; font-size: 9px; color: transparent; margin-top: 4px; white-space: nowrap; text-align: center; }
+  .bdate { width: 100%; height: 16px; font-size: 10px; color: transparent; margin-top: 4px; white-space: nowrap; text-align: center; }
   .bcol:nth-child(5n + 1) .bdate, .bcol:last-child .bdate { color: var(--muted); }
 
-  .qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
-  .qcard { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; cursor: pointer; box-shadow: var(--shadow); transition: border-color .14s; }
-  .qcard:hover { border-color: var(--primary); }
-  .qcard .ic { font-size: 28px; }
-  .qcard .tt { font-weight: 650; margin-top: 10px; }
-  .qcard .ds { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+  /* ---- Checklists, QR, Deploy, Settings, Themes ---- */
+  .inblist {
+    max-height: 260px; overflow: auto; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px; background: var(--bg);
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px 16px; align-items: start;
+  }
+  .inblist .chk b { color: var(--text); font-weight: 600; }
+  .subinb { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .subcli { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-left: 22px; }
+  .subcli .chk { font-size: 12px; }
+  .qr { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .qr img { border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; padding: 8px; max-width: 100%; height: auto; }
+  details { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 12px; background: var(--bg); }
+  details summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; }
+  pre { background: var(--code-bg); color: var(--code-fg); padding: 14px; border-radius: var(--radius-sm); overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 420px; }
 
-  details.adv { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; margin-top: 10px; background: var(--bg); }
-  details.adv summary { cursor: pointer; font-size: 13px; color: var(--muted); }
-  details.adv[open] summary { margin-bottom: 8px; }
-  .loading { display: flex; align-items: center; gap: 10px; color: var(--muted); padding: 40px 0; justify-content: center; }
-  .empty { text-align: center; color: var(--muted); padding: 40px 16px; font-size: 13px; }
-  .empty .em-ic { font-size: 30px; opacity: .5; }
+  .deploy-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .deploy-summary > div { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); text-align: center; font-size: 12.5px; color: var(--muted); }
+  .deploy-summary b { display: block; font-size: 22px; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+  .deploy-list { max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .deploy-row { display: grid; grid-template-columns: minmax(120px, 1fr) 90px minmax(160px, 1.3fr); gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .deploy-row:last-child { border-bottom: 0; }
+  .deploy-error { color: var(--danger); white-space: normal; word-break: break-word; }
+
+  .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); gap: 18px; align-items: start; }
+  .appearance-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  .appearance-toolbar p { margin: 0; }
+  .appearance-toolbar select { width: auto; }
+  .theme-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .theme-choice {
+    text-align: left; background: var(--card); color: var(--text);
+    border: 1px solid var(--border); padding: 12px; margin: 0; display: block;
+  }
+  .theme-choice:hover { background: var(--bg); }
+  .theme-choice[aria-pressed=true] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+  .theme-choice b, .theme-choice small { display: block; }
+  .theme-choice small { color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 2px; }
+  .theme-preview { height: 58px; display: flex; padding: 8px; gap: 6px; border-radius: 6px; margin-bottom: 10px; background: var(--preview-bg); }
+  .theme-preview i { width: 22%; border-radius: 3px; background: var(--preview-accent); }
+  .theme-preview span { flex: 1; border-radius: 3px; border-top: 8px solid var(--preview-accent); background: var(--preview-card); }
+
+  /* ---- Login, Banner, Modal, Toast ---- */
+  .login-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: radial-gradient(ellipse at 50% 18%, var(--primary-soft), transparent 55%), var(--bg);
+  }
+  .login-card { width: 100%; max-width: 400px; margin: 0; padding: 34px 30px; box-shadow: var(--shadow-lg); }
+  .login-brand { display: flex; flex-direction: column; align-items: center; margin-bottom: 22px; text-align: center; }
+  .login-brand img { height: 38px; object-fit: contain; margin-bottom: 10px; }
+  .login-brand p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  .banner {
+    display: flex; align-items: center; gap: 12px; padding: 10px 22px;
+    background: var(--warn-soft); color: var(--warn);
+    border-bottom: 1px solid var(--border); font-size: 13.5px;
+  }
+  .banner.hidden { display: none; }
+  .banner .grow { flex: 1; }
+  .banner button { margin: 0; min-height: 32px; padding: 5px 12px; }
+
+  .modal {
+    position: fixed; inset: 0; background: rgba(7,12,24,.62);
+    backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; padding: 20px; overflow: auto; animation: fade .14s ease;
+  }
+  .modal.hidden { display: none; }
+  .modalcard { width: 470px; max-width: 100%; max-height: calc(100vh - 40px); overflow-y: auto; margin: 0; box-shadow: var(--shadow-lg); animation: pop .16s ease; }
+  .modalcard.wide { width: 720px; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px);
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 10px 18px; border-radius: 10px; opacity: 0;
+    transition: opacity .22s, transform .22s; pointer-events: none; z-index: 1300;
+    font-size: 13.5px; max-width: 86vw; box-shadow: var(--shadow-lg); font-weight: 500;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.ok { background: var(--ok); color: #fff; border-color: transparent; }
+  .toast.err { background: var(--danger); color: #fff; border-color: transparent; }
+  .toast.warn { background: var(--warn); color: #fff; border-color: transparent; }
+
+  .loading { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); padding: 48px 0; }
+  .empty { text-align: center; color: var(--muted); padding: 36px 16px; font-size: 13.5px; }
+  .empty.compact { padding: 22px 12px; }
   .spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* 滚动条 */
-  .sidebar::-webkit-scrollbar, .main::-webkit-scrollbar, .tblwrap::-webkit-scrollbar, .modalcard::-webkit-scrollbar, pre::-webkit-scrollbar { width: 9px; height: 9px; }
-  .sidebar::-webkit-scrollbar-thumb, .main::-webkit-scrollbar-thumb, .tblwrap::-webkit-scrollbar-thumb, .modalcard::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb { background: rgba(120,130,150,.35); border-radius: 8px; }
-  .sidebar::-webkit-scrollbar-thumb:hover, .main::-webkit-scrollbar-thumb:hover { background: rgba(120,130,150,.55); }
+  .sidebar::-webkit-scrollbar, .main::-webkit-scrollbar, .tblwrap::-webkit-scrollbar, .modalcard::-webkit-scrollbar, pre::-webkit-scrollbar { width: 8px; height: 8px; }
+  .sidebar::-webkit-scrollbar-thumb, .main::-webkit-scrollbar-thumb, .tblwrap::-webkit-scrollbar-thumb, .modalcard::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb { background: rgba(120,130,150,.3); border-radius: 8px; }
 
+  /* ---- Responsive ---- */
+  @media (max-width: 1150px) {
+    .dash-grid { grid-template-columns: 1fr; }
+    .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ops-strip { display: none; }
+  }
   @media (max-width: 900px) {
-    .sidebar { position: fixed; left: 0; top: 56px; bottom: 0; z-index: 50; transform: translateX(-100%); transition: transform .2s; width: 264px; box-shadow: var(--shadow-lg); }
+    .sidebar { position: fixed; left: 0; top: 60px; bottom: 0; z-index: 50; transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow-lg); }
     .sidebar.open { transform: translateX(0); }
-    .burger { display: block; }
-    .main { padding: 14px; }
+    .burger { display: inline-flex; }
+    .main { padding: 22px 18px 44px; }
+    .settings-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    header { padding: 0 14px; }
+    .account-toggle { display: inline-flex; }
+    header .right {
+      display: none !important; position: absolute; right: 12px; top: 58px; z-index: 80;
+      width: 220px; padding: 12px; background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow-lg);
+      flex-direction: column; align-items: stretch;
+    }
+    header .right.mobile-open { display: flex !important; }
+    header .right button { width: 100%; }
+    .telemetry-grid, .telemetry-grid.compact { grid-template-columns: 1fr; }
+    .page-head { align-items: stretch; }
+    .page-head .btnrow { width: 100%; }
+    .page-head .btnrow button { flex: 1; }
+    .fleet-row { grid-template-columns: minmax(0, 1fr) 70px auto; }
+    .fleet-row > :nth-child(3), .fleet-row > :nth-child(4), .fleet-row > :nth-child(5) { display: none; }
     .row { flex-direction: column; }
+    .field-grid { grid-template-columns: 1fr; }
+    .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .appearance-toolbar { flex-direction: column; align-items: stretch; }
+    .appearance-toolbar select { width: 100%; }
+    .list-toolbar { flex-direction: column; align-items: stretch; }
+    .list-toolbar .search { max-width: none; }
+    .deploy-summary { grid-template-columns: 1fr; }
+    .deploy-row { grid-template-columns: 1fr 80px; }
+    .deploy-row > :last-child { grid-column: 1 / -1; }
   }
-  @media (max-width: 560px) {
-    .tblwrap { overflow-x: auto; }
-    .tbl { min-width: 560px; }
-    .card { padding: 16px; }
-  }
-
-  /* Stitch / Obsidian Telemetry visual system */
-  :root {
-    --bg: #090d16; --card: #0f172a; --border: rgba(255,255,255,.08); --text: #dfe2ef; --muted: #7f8da3;
-    --primary: #06b6d4; --primary-strong: #4cd7f6; --primary-soft: rgba(6,182,212,.11);
-    --danger: #ef4444; --danger-strong: #ff6b6b; --danger-soft: rgba(239,68,68,.11);
-    --ok: #10b981; --ok-soft: rgba(16,185,129,.11); --warn: #f59e0b; --warn-soft: rgba(245,158,11,.11);
-    --header-bg: #090d16; --header-fg: #dfe2ef; --header-accent: #06b6d4;
-    --sidebar-bg: #080c14; --sidebar-fg: #94a3b8; --sidebar-hover: #121b2c; --sidebar-act: rgba(6,182,212,.12);
-    --input-bg: #090d16; --input-border: rgba(255,255,255,.12); --input-dis: #121925;
-    --code-bg: #05080e; --code-fg: #6ee7b7; --shadow: none; --shadow-lg: 0 16px 48px rgba(0,0,0,.65);
-    --radius: 4px; --radius-sm: 4px; --maxw: 1720px;
-  }
-  [data-theme="light"] {
-    --bg:#eef3f7;--card:#fff;--border:#d9e1e8;--text:#172033;--muted:#68758a;
-    --header-bg:#fff;--header-fg:#172033;--sidebar-bg:#f7fafc;--sidebar-fg:#536176;
-    --sidebar-hover:#edf3f7;--sidebar-act:#dff7fb;--input-bg:#fff;--input-border:#cdd7e0;--input-dis:#eef2f5;
-    --code-bg:#101827;--code-fg:#6ee7b7;
-  }
-  body { font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; letter-spacing: .01em; }
-  header { height: 58px; padding: 0 18px; border-color: var(--border); }
-  header::after { content:""; position:absolute; left:0; right:0; top:57px; height:1px; background:linear-gradient(90deg,transparent,var(--primary),transparent); opacity:.22; }
-  header h1 { font-size: 14px; letter-spacing: .04em; }
-  .brand .logo { width: 28px; height: 28px; filter: drop-shadow(0 0 8px rgba(6,182,212,.25)); }
-  .ops-strip { display:flex; align-items:center; gap:14px; margin-left:22px; font-family:"JetBrains Mono",Consolas,monospace; font-size:9px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
-  .ops-strip b { color:var(--ok); font-weight:600; }
-  .ops-strip i { width:5px; height:5px; border-radius:50%; background:var(--ok); box-shadow:0 0 8px var(--ok); display:inline-block; margin-right:5px; }
-  .sidebar { width:220px; padding:10px 10px 20px; border-color:var(--border); }
-  .main { padding:22px 24px 48px; max-width:var(--maxw); width:0; min-width:0; margin:0 auto; }
-  .sb-logo { padding:10px 10px 14px; margin-bottom:6px; border-bottom:1px solid var(--border); }
-  .sb-kicker,.eyebrow { font:600 9px/1.2 "JetBrains Mono",Consolas,monospace; color:var(--primary); letter-spacing:.09em; text-transform:uppercase; }
-  .sb-title { font-size:11px; margin-top:5px; color:var(--muted); }
-  .sb-head { margin:18px 9px 6px; font:600 9px/1.2 "JetBrains Mono",Consolas,monospace; letter-spacing:.1em; }
-  .ti { min-height:36px; padding:8px 10px; border-radius:3px; gap:9px; font-size:12px; border-left:2px solid transparent; }
-  .ti.active { border-left-color:var(--primary); background:var(--primary-soft); color:var(--primary-strong); }
-  .ti .nav-ic { width:17px; text-align:center; font:600 12px/1 "JetBrains Mono",Consolas,monospace; color:var(--muted); }
-  .ti.active .nav-ic { color:var(--primary); }
-  .nav-count { margin-left:auto; min-width:24px; text-align:center; padding:1px 5px; border:1px solid var(--border); border-radius:2px; font:600 9px/1.4 "JetBrains Mono",Consolas,monospace; color:var(--ok); }
-  .sidebar-foot { margin:22px 9px 0; padding-top:13px; border-top:1px solid var(--border); font:500 9px/1.8 "JetBrains Mono",Consolas,monospace; color:var(--muted); }
-  .sidebar-foot b { color:var(--ok); }
-  .account-toggle { display:none; margin:0; padding:6px 9px; }
-  .empty.compact { padding:25px 12px; }
-  .subtle-note { padding:9px 11px; border:1px solid var(--border); background:var(--bg); color:var(--muted); font-size:12px; border-radius:3px; }
-  .settings-grid { display:grid; grid-template-columns:repeat(2,minmax(260px,1fr)); gap:12px; }
-  .card { padding:14px 16px; margin-bottom:12px; border-radius:4px; box-shadow:none; }
-  .card:hover { border-color:rgba(6,182,212,.18); }
-  .card h2 { font-size:13px; margin-bottom:13px; }
-  .card h2::before { content:""; width:3px; height:14px; background:var(--primary); box-shadow:0 0 9px rgba(6,182,212,.45); }
-  button { color:#031216; border-radius:3px; box-shadow:none; text-transform:none; }
-  button:hover { box-shadow:0 0 14px rgba(6,182,212,.18); }
-  button.secondary { color:var(--text); border-color:var(--border); }
-  button.danger { color:#fecaca; background:var(--danger-soft); border:1px solid rgba(239,68,68,.45); }
-  input,select,textarea { border-radius:3px; font-family:inherit; }
-  input[type="text"],input[type="number"],input[type="datetime-local"],textarea,pre,.tbl td { font-variant-numeric:tabular-nums; }
-  .tblwrap { border-radius:3px; max-height:560px; }
-  .tbl th,.tbl td { height:38px; padding:8px 10px; }
-  .tbl th { background:#0c1320; font:600 9px/1 "JetBrains Mono",Consolas,monospace; letter-spacing:.08em; }
-  [data-theme="light"] .tbl th { background:#f2f6f9; }
-  .tbl tbody tr:hover { background:var(--primary-soft); box-shadow:inset 2px 0 var(--primary); }
-  .pill,.badge { height:19px; border-radius:2px; font:600 9px/1 "JetBrains Mono",Consolas,monospace; letter-spacing:.04em; text-transform:uppercase; }
-  .pill::before { content:""; width:5px; height:5px; border-radius:50%; background:currentColor; box-shadow:0 0 7px currentColor; }
-  .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin:0 0 18px; }
-  .page-head h1 { font-size:25px; line-height:1.1; margin:5px 0 0; letter-spacing:-.025em; }
-  .page-head p { margin:6px 0 0; color:var(--muted); font-size:12px; }
-  .page-head .btnrow { margin:0; }
-  .telemetry-grid { display:grid; grid-template-columns:repeat(4,minmax(160px,1fr)); gap:10px; margin-bottom:12px; }
-  .telemetry-grid.compact { grid-template-columns:repeat(3,minmax(160px,1fr)); }
-  .telemetry { background:var(--card); border:1px solid var(--border); border-radius:4px; padding:13px 14px; min-height:102px; position:relative; overflow:hidden; }
-  .telemetry::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg,var(--primary),transparent 75%); opacity:.75; }
-  .telemetry.green::after{background:linear-gradient(90deg,var(--ok),transparent 75%)} .telemetry.amber::after{background:linear-gradient(90deg,var(--warn),transparent 75%)}
-  .telemetry .t-label { font:600 9px/1.3 "JetBrains Mono",Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-  .telemetry .t-value { font:600 25px/1.1 "JetBrains Mono",Consolas,monospace; margin-top:13px; }
-  .telemetry .t-value small { font-size:10px; color:var(--muted); font-weight:500; }
-  .telemetry .t-note { margin-top:7px; font:500 9px/1 "JetBrains Mono",Consolas,monospace; color:var(--ok); }
-  .dash-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(280px,.85fr); gap:12px; }
-  .dash-stack { display:grid; gap:12px; align-content:start; }
-  .spark { height:120px; display:flex; align-items:flex-end; gap:4px; padding:12px 3px 4px; border-bottom:1px solid var(--border); background:linear-gradient(180deg,transparent,rgba(6,182,212,.035)); }
-  .spark span { flex:1; min-width:3px; background:linear-gradient(180deg,var(--primary),rgba(6,182,212,.12)); border-radius:1px 1px 0 0; opacity:.82; }
-  .fleet-row { display:grid; grid-template-columns:minmax(140px,1.4fr) 72px minmax(155px,1fr) 88px 76px; align-items:center; gap:10px; min-height:42px; padding:6px 2px; border-bottom:1px solid var(--border); font-size:11px; }
-  .fleet-row:last-child{border-bottom:0}.fleet-row code{font-size:10px;color:var(--muted)}
-  .fleet-row .node-region { display:block; margin-top:2px; font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .world-map { position:relative; width:100%; aspect-ratio:2/1; min-height:220px; overflow:hidden; background:radial-gradient(circle at 50% 42%,rgba(6,182,212,.07),transparent 62%),var(--bg); border:1px solid var(--border); }
-  .world-map svg { display:block; width:100%; height:100%; }
-  .world-map .map-ocean { fill:color-mix(in srgb,var(--primary-soft) 32%,var(--bg)); stroke:var(--border); stroke-width:1; }
-  .world-map .map-land { fill:rgba(127,141,163,.18); stroke:rgba(127,141,163,.42); stroke-width:.7; vector-effect:non-scaling-stroke; }
-  .world-map .map-grid { fill:none; stroke:rgba(127,141,163,.13); stroke-width:.55; vector-effect:non-scaling-stroke; }
-  .map-marker { cursor:pointer; }
-  .map-marker .map-halo { opacity:.2; transform-box:fill-box; transform-origin:center; animation:mapPulse 2.4s ease-out infinite; }
-  .map-marker .map-dot { stroke:var(--card); stroke-width:2; vector-effect:non-scaling-stroke; }
-  .map-marker.online .map-dot,.map-marker.online .map-halo{fill:var(--ok)}
-  .map-marker.offline .map-dot,.map-marker.offline .map-halo{fill:var(--danger)}
-  .map-marker.mixed .map-dot,.map-marker.mixed .map-halo{fill:var(--warn)}
-  .map-marker text { fill:var(--text); stroke:var(--card); stroke-width:3px; paint-order:stroke; font:600 11px/1 inherit; text-anchor:middle; pointer-events:none; }
-  .map-legend { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:9px; color:var(--muted); font-size:11px; }
-  .map-legend .key { display:inline-flex; align-items:center; gap:5px; }
-  .map-legend .swatch { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 7px currentColor; }
-  .map-legend .swatch.offline{background:var(--danger)} .map-legend .swatch.mixed{background:var(--warn)}
-  .map-unlocated { margin-left:auto; }
-  /* 提升辅助信息可读性，避免深色控制台中字号过小。 */
-  .sb-title { font-size:12px; }
-  .sb-head,.sb-kicker,.eyebrow { font-size:12px; line-height:1.5; }
-  .sidebar-foot { font-size:12px; }
-  .ti { font-size:14px; }
-  .nav-count,.ops-strip { font-size:12px; }
-  .card h2 { font-size:15px; }
-  .page-head p { font-size:13px; }
-  .telemetry .t-label { font-size:12px; }
-  .telemetry .t-note { font-size:12px; line-height:1.5; }
-  .list-count { font-size:11px; }
-  .fleet-row { font-size:12px; }
-  .fleet-row code,.fleet-row .node-region { font-size:12px; }
-  .fleet-row > span:first-child { min-width:0; overflow-wrap:anywhere; }
-  .resource-card code,.topology-node { font-size:12px; }
-  .map-legend { font-size:12px; }
-  .subtle-note { font-size:13px; }
-  .tbl th { font-size:12px; line-height:1.4; }
-  .pill,.badge { font-size:12px; height:auto; min-height:23px; line-height:1.4; }
-  @keyframes mapPulse { 0%{transform:scale(.9);opacity:.3} 70%,100%{transform:scale(2.2);opacity:0} }
-  .resource-grid { display:grid; grid-template-columns:repeat(3,minmax(220px,1fr)); gap:10px; }
-  .resource-card { background:var(--card); border:1px solid var(--border); border-top:2px solid var(--primary); padding:14px; border-radius:3px; }
-  .resource-card h3 { margin:0 0 4px; color:var(--text); font-size:13px; }.resource-card code{font-size:10px;color:var(--muted)}
-  .resource-card .btnrow{margin-top:13px}.section-gap{margin-top:12px}
-  .topology { display:flex; align-items:center; justify-content:center; gap:8px; min-height:108px; overflow:auto; }
-  .topology-node { border:1px solid var(--border); background:var(--bg); padding:10px 12px; min-width:92px; text-align:center; font:600 10px/1.5 "JetBrains Mono",Consolas,monospace; }
-  .topology-line { width:32px; height:1px; background:var(--primary); box-shadow:0 0 6px var(--primary); }
-  .login-wrap { background:radial-gradient(circle at 50% 15%,rgba(6,182,212,.09),transparent 38%),var(--bg); }
-  .login-card { max-width:390px; padding:28px; border-color:rgba(6,182,212,.2); }
-  .modal { backdrop-filter:blur(8px); background:rgba(3,7,14,.72); }
-  @media(max-width:1100px){.telemetry-grid,.telemetry-grid.compact{grid-template-columns:repeat(2,1fr)}.dash-grid{grid-template-columns:1fr}.resource-grid{grid-template-columns:repeat(2,1fr)}.ops-strip{display:none}}
-  @media(max-width:700px){.account-toggle{display:block}header .right{display:none!important;position:absolute;right:10px;top:52px;z-index:80;width:210px;padding:12px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-lg);flex-direction:column;align-items:stretch}header .right.mobile-open{display:flex!important}header .right .chk{padding:8px 2px}header .right button{width:100%;margin:0}.telemetry-grid,.telemetry-grid.compact,.resource-grid,.settings-grid{grid-template-columns:1fr}.page-head{align-items:flex-start;flex-direction:column}.detail-head{align-items:flex-start;flex-direction:column}.fleet-row{grid-template-columns:1fr 70px 60px}.fleet-row>:nth-child(3),.fleet-row>:nth-child(4){display:none}.sidebar{top:58px}.main{padding:15px}.list-toolbar{align-items:stretch;flex-direction:column}.list-toolbar .search{max-width:none}.deploy-row{grid-template-columns:1fr 80px}.deploy-row>:last-child{grid-column:1/-1}.deploy-summary{grid-template-columns:1fr}.world-map{min-height:170px}.map-unlocated{width:100%;margin-left:0}}
-  @media(prefers-reduced-motion:reduce){.map-marker .map-halo{animation:none}}
-  /* 统一页面结构：标题、操作区和内容卡片保持同一阅读节奏。 */
-  .main { max-width:1440px; padding:28px 32px 56px; }
-  .page-head { padding:0 0 20px; margin-bottom:20px; border-bottom:1px solid var(--border); }
-  .page-head .btnrow { gap:8px; }
-  .page-head .btnrow button { min-height:34px; }
-  .page-head h1 { font-size:28px; letter-spacing:-.03em; }
-  .page-head p { max-width:680px; margin-top:8px; line-height:1.7; }
-  .telemetry-grid.compact { gap:12px; }
-  .telemetry { min-height:112px; padding:16px; }
-  .card { padding:18px 20px; margin-bottom:16px; }
-  .card h2 { margin-bottom:16px; }
-  .list-toolbar { padding-bottom:4px; }
-  .list-toolbar .search { min-height:38px; }
-  .tbl th { white-space:nowrap; }
-  .resource-card { min-height:150px; display:flex; flex-direction:column; }
-  .resource-card .btnrow { margin-top:auto; }
-  .btnrow button { min-height:34px; }
-  .settings-grid { align-items:start; }
-  @media(max-width:700px){.main{padding:20px 14px 40px}.page-head h1{font-size:24px}.page-head{padding-bottom:16px;margin-bottom:16px}.page-head .btnrow{width:100%}.page-head .btnrow button{flex:1}.card{padding:15px}.telemetry{min-height:100px}}
-  /* Workspace design: semantic colors are supplied by applyTheme(). */
-  body { font-size:14px; letter-spacing:0; line-height:1.65; }
-  header { height:64px; padding:0 24px; }
-  header::after,.card h2::before,.telemetry::after { display:none; }
-  header h1 { font-size:16px; letter-spacing:0; }
-  .brand .logo { filter:none; }
-  .ops-strip { font:13px/1.5 inherit; letter-spacing:0; }
-  .ops-strip > span:not(:nth-child(2)) { display:none; }
-  .sidebar { width:224px; padding:20px 14px; }
-  .sb-logo { padding:4px 12px 20px; }
-  .sb-kicker { font:600 14px/1.6 inherit; letter-spacing:0; color:var(--text); }
-  .sb-title,.sb-head { font-size:12px; letter-spacing:0; }
-  .sidebar-foot { display:none; }
-  .ti { min-height:46px; margin:4px 0; padding:10px 12px; border:0; border-radius:8px; font-size:14px; }
-  .ti.active { color:var(--primary); }
-  .nav-count { color:var(--muted); border:0; border-radius:6px; background:var(--bg); font-size:12px; }
-  .main { max-width:1560px; padding:32px 36px 64px; }
-  .page-head { border:0; margin-bottom:26px; padding:0; align-items:center; }
-  .page-head h1 { font-size:28px; line-height:1.3; font-weight:700; }
-  .page-head p { font-size:14px; margin-top:8px; }
-  .card,.telemetry,.resource-card,.kpi { border-radius:12px; box-shadow:var(--shadow); }
-  .card { padding:24px; margin-bottom:20px; }
-  .card:hover { border-color:var(--border); }
-  .card h2 { font-size:16px; margin-bottom:20px; }
-  .card h3,.resource-card h3 { font-size:15px; color:var(--text); }
-  .muted,label,.subtle-note,.list-count,.telemetry .t-label,.telemetry .t-note { font-size:13px; line-height:1.6; }
-  .telemetry-grid,.telemetry-grid.compact { gap:16px; margin-bottom:24px; }
-  .telemetry { padding:20px 24px; min-height:120px; }
-  .telemetry .t-label { font-family:inherit; letter-spacing:0; }
-  .telemetry .t-value { font-family:inherit; font-size:30px; margin:8px 0; font-variant-numeric:tabular-nums; }
-  .dash-grid { grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr); gap:20px; }
-  .dash-stack { min-width:0; gap:0; }
-  .dash-grid .fleet-row { grid-template-columns:minmax(0,1fr) 64px 64px; }
-  .dash-grid .fleet-row > :nth-child(3),.dash-grid .fleet-row > :nth-child(4) { display:none; }
-  .fleet-row { padding:14px 0; font-size:14px; grid-template-columns:minmax(120px,1fr) 76px minmax(155px,1fr) 90px 76px; }
-  .attention-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; align-items:center; padding:14px 0; border-bottom:1px solid var(--border); }
-  .attention-row:last-child { border:0; }
-  .resource-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:16px; }
-  .resource-card { border:1px solid var(--border); padding:20px; gap:12px; }
-  .resource-card code,.fleet-row code,.topology-node { font-size:13px; }
-  .resource-card .btnrow { padding-top:12px; }
-  button { border-radius:8px; color:var(--on-primary); font-size:14px; min-height:40px; padding:9px 16px; }
-  button:hover { box-shadow:none; }
-  button.small,button.sm { font-size:13px; min-height:34px; border-radius:7px; }
-  button.danger { color:var(--danger); border-color:var(--danger); background:var(--danger-soft); }
-  button.danger:hover { background:var(--danger); color:var(--card); }
-  button.secondary:hover { background:var(--sidebar-hover); border-color:var(--muted); }
-  :focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
-  input,select,textarea { min-height:42px; border-radius:8px; font-size:14px; }
-  input[type=checkbox],input[type=radio] { min-height:auto; }
-  .tblwrap { border-radius:8px; }
-  .tbl { font-size:14px; }
-  .tbl th,.tbl td { padding:13px 16px; }
-  .tbl th,[data-theme=light] .tbl th { background:var(--bg); font:600 13px/1.5 inherit; letter-spacing:0; }
-  .tbl tbody tr:hover,[data-theme=dark] .tbl tbody tr:hover { background:var(--primary-soft); box-shadow:none; }
-  .pill,.badge { border-radius:6px; padding:3px 8px; font:500 12px/1.5 inherit; letter-spacing:0; text-transform:none; }
-  .badge,[data-theme=dark] .badge { background:var(--bg); color:var(--muted); }
-  .badge.blue,[data-theme=dark] .badge.blue { background:var(--primary-soft); color:var(--primary); }
-  .pill::before,.map-legend .swatch { box-shadow:none; }
-  .world-map { border-radius:8px; background:var(--bg); }
-  .world-map { background:radial-gradient(ellipse at 50% 45%,var(--primary-soft),transparent 68%),var(--bg); box-shadow:inset 0 0 0 1px var(--border); }
-  .world-map .map-land { fill:color-mix(in srgb,var(--muted) 22%,transparent); stroke:color-mix(in srgb,var(--muted) 48%,transparent); stroke-width:.55; }
-  .world-map .map-grid { stroke:color-mix(in srgb,var(--muted) 20%,transparent); stroke-dasharray:2 3; }
-  .map-marker .map-dot { r:5; stroke-width:2.5; }
-  .map-tools { position:absolute; right:12px; top:12px; z-index:2; display:flex; flex-direction:column; gap:5px; }
-  .map-tools button { width:32px; min-height:32px; padding:0; margin:0; border:1px solid var(--border); background:color-mix(in srgb,var(--card) 90%,transparent); color:var(--text); font-size:18px; line-height:1; }
-  .map-tools button:hover { background:var(--primary-soft); color:var(--primary); }
-  .map-hint { position:absolute; left:12px; bottom:10px; z-index:2; padding:4px 8px; border-radius:5px; color:var(--muted); background:color-mix(in srgb,var(--card) 76%,transparent); font-size:12px; pointer-events:none; }
-  .spark { height:160px; background:none; gap:5px; }
-  .spark span { background:var(--primary); border-radius:3px 3px 0 0; opacity:.75; }
-  .traffic-line { width:100%; height:190px; display:block; overflow:visible; }
-  .traffic-line .grid { stroke:var(--border); stroke-width:1; stroke-dasharray:3 5; }
-  .traffic-line .axis { stroke:var(--border); stroke-width:1; }
-  .traffic-line .line-total { fill:none; stroke:var(--primary); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
-  .traffic-line .area-total { fill:var(--primary-soft); opacity:.58; }
-  .traffic-line .point-total { fill:var(--card); stroke:var(--primary); stroke-width:2; }
-  .traffic-line text { fill:var(--muted); font-size:12px; }
-  .traffic-legend { display:flex; gap:16px; color:var(--muted); font-size:12px; margin-top:8px; }
-  .traffic-legend span { display:inline-flex; align-items:center; gap:6px; }
-  .traffic-legend i { width:8px; height:8px; border-radius:50%; background:var(--primary); }
-  .login-wrap { background:var(--bg); }
-  .login-card { border-color:var(--border); max-width:420px; padding:32px; }
-  .qr img { max-width:100%; height:auto; }
-  .settings-grid { gap:20px; }
-  .appearance-card { margin-bottom:24px; }
-  .theme-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
-  .theme-choice { text-align:left; background:var(--card); color:var(--text); border:1px solid var(--border); padding:12px; margin:0; }
-  .theme-choice:hover { background:var(--bg); }
-  .theme-choice[aria-pressed=true] { border-color:var(--primary); box-shadow:0 0 0 2px var(--primary-soft); }
-  .theme-choice b,.theme-choice small { display:block; }
-  .theme-choice small { color:var(--muted); font-size:12px; font-weight:400; }
-  .theme-preview { height:64px; display:flex; padding:8px; gap:6px; border-radius:6px; margin-bottom:12px; background:var(--preview-bg); }
-  .theme-preview i { width:20%; border-radius:3px; background:var(--preview-accent); }
-  .theme-preview span { flex:1; border-radius:3px; border-top:8px solid var(--preview-accent); background:var(--preview-card); }
-  .appearance-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
-  .appearance-toolbar p { margin:0; }
-  .appearance-toolbar select { width:auto; }
-  @media(max-width:1200px) { .dash-grid { grid-template-columns:1fr; } .theme-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-  @media(max-width:900px) { .sidebar { top:64px; } .main { padding:24px; } .settings-grid { grid-template-columns:1fr; } }
-  @media(max-width:700px) {
-    header { padding:0 14px; } header .right { top:64px; }
-    .main { padding:20px 14px 40px; } .card { padding:18px; }
-    .page-head { align-items:stretch; } .page-head h1 { font-size:24px; }
-    .telemetry-grid.compact { grid-template-columns:1fr; gap:10px; }
-    .telemetry { min-height:0; padding:16px 20px; }
-    .fleet-row { grid-template-columns:minmax(0,1fr) 64px 64px; }
-    .theme-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .appearance-toolbar { align-items:stretch; flex-direction:column; }
-    .appearance-toolbar select { width:100%; }
-    .field-grid { grid-template-columns:1fr; }
-  }
-  @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 
 <header>
   <div class="brand">
-    <button class="burger" id="burgerBtn" onclick="toggleSidebar()">☰</button>
+    <button class="burger" id="burgerBtn" onclick="toggleSidebar()" aria-label="展开菜单">☰</button>
     <a class="brand-home" href="#/overview" onclick="if(token) navigate('/overview'); return false;" aria-label="NodePilot 控制台，返回首页">
       <img class="logo" src="logo.png" alt="">
-      <h1>NodePilot 控制台</h1>
+      <h1>NodePilot</h1>
     </a>
-    <div class="ops-strip"><span><i></i>管理端已连接</span><span>最近更新：<b id="refreshStatus">等待数据</b></span><span>在线节点：<b id="hbStatus">--/--</b></span><span>待下发：<b id="deployStatus">0</b></span></div>
+    <div class="ops-strip">
+      <span class="ops-chip"><span class="live-dot"></span>在线 <b id="hbStatus">--/--</b></span>
+      <span class="ops-chip clickable" onclick="if(token) syncAllNodes()" title="点击批量下发已启用节点">待下发 <b id="deployStatus">0</b></span>
+      <span class="ops-chip">同步 <b id="refreshStatus">--:--</b></span>
+    </div>
   </div>
   <button class="secondary small account-toggle hidden" id="accountToggle" onclick="toggleAccountMenu()" aria-label="账号与设置">账户</button>
   <div id="headerRight" class="right hidden">
     <label class="chk"><input type="checkbox" id="autoSyncChk" onchange="setAutoSync(this.checked)"> 自动下发</label>
-    <button class="secondary small" onclick="showAppearance()">外观主题</button>
-    <button class="secondary small" id="darkBtn" onclick="toggleDark()">切换明暗</button>
-    <span id="who" class="muted"></span>
-    <button class="secondary small" onclick="showChangePw()">修改密码</button>
+    <button class="secondary small" onclick="showAppearance()">主题</button>
+    <button class="secondary small" id="darkBtn" onclick="toggleDark()">浅色</button>
+    <span class="user-chip">管理员 <b id="who">admin</b></span>
+    <button class="secondary small" onclick="showChangePw()">改密</button>
     <button class="secondary small" onclick="logout()">退出</button>
   </div>
 </header>
 
 <div id="pwBanner" class="banner hidden">
-  <span class="grow">⚠ <b>初始密码：</b>请立即修改管理员密码。</span>
-  <button onclick="showChangePw(true)">去修改</button>
+  <span class="grow">⚠ <b>初始密码风险：</b>请立即修改管理员密码后再继续操作。</span>
+  <button onclick="showChangePw(true)">立即修改</button>
 </div>
 
 <div id="loginWrap" class="login-wrap hidden">
   <div id="login" class="card login-card">
-    <h2 style="text-align:center">登录控制台</h2>
+    <div class="login-brand">
+      <img src="lockup.png" alt="NodePilot" onerror="this.style.display='none'">
+      <p>多节点代理集中管理控制台</p>
+    </div>
     <label>用户名</label><input id="user" value="admin" onkeydown="if(event.key==='Enter')login()">
-    <label>密码</label><input id="pass" type="password" placeholder="请输入密码" onkeydown="if(event.key==='Enter')login()">
-    <button onclick="login()" style="width:100%">登录</button>
+    <label>密码</label><input id="pass" type="password" placeholder="请输入管理员密码" onkeydown="if(event.key==='Enter')login()">
+    <button onclick="login()" style="width:100%;margin-top:18px">登录控制台</button>
     <span id="loginMsg" class="muted"></span>
   </div>
 </div>
@@ -627,8 +700,17 @@ function filterList(id, q) {
   if (empty) empty.style.display = visible ? 'none' : 'block';
 }
 function restoreListFilter(id) { const q = (pageState().queries || {})[id] || ''; if (q) requestAnimationFrame(() => filterList(id, q)); }
-function detailHead(parentLabel, currentLabel, backRoute, status) {
-  return '<div class="detail-head"><div class="crumb">' + esc(parentLabel) + ' / <b>' + esc(currentLabel) + '</b> ' + (status || '') + '</div><div class="btnrow"><button class="secondary small back-btn" onclick="navigate(\'' + backRoute + '\')">← 返回列表</button></div></div>';
+function detailHead(crumbs, currentLabel, backRoute, status, backText) {
+  let trail = '';
+  if (Array.isArray(crumbs)) {
+    trail = crumbs.map(c => c.route
+      ? '<span class="crumb-link" onclick="navigate(\'' + c.route + '\')">' + esc(c.label) + '</span>'
+      : '<span>' + esc(c.label) + '</span>'
+    ).join('<span class="sep">›</span>') + '<span class="sep">›</span>';
+  } else if (crumbs) {
+    trail = '<span class="crumb-link" onclick="navigate(\'' + backRoute + '\')">' + esc(crumbs) + '</span><span class="sep">›</span>';
+  }
+  return '<div class="detail-head"><div class="crumb">' + trail + '<b>' + esc(currentLabel) + '</b> ' + (status || '') + '</div><div class="btnrow"><button class="secondary small back-btn" onclick="navigate(\'' + backRoute + '\')">← ' + esc(backText || '返回') + '</button></div></div>';
 }
 function persistDeployState() {
   sessionStorage.setItem('np_deploy_state', JSON.stringify(deployState));
@@ -733,7 +815,7 @@ function applyTheme() {
     ok:dark?'#7bd9ac':'#14764c','ok-soft':dark?'#1c332b':'#eaf7f0',warn:dark?'#f2ce83':'#885b08','warn-soft':dark?'#352e20':'#fff5df',
     shadow:dark?'none':'0 2px 8px rgba(24,39,60,.03)','shadow-lg':'0 20px 60px rgba(0,0,0,.25)',radius:'12px','radius-sm':'8px'};
   Object.entries(tokens).forEach(([key,value])=>root.style.setProperty('--'+key,value));
-  const b=document.getElementById('darkBtn'); if(b)b.textContent=dark?'切换浅色':'切换深色';
+  const b=document.getElementById('darkBtn'); if(b)b.textContent=dark?'浅色':'深色';
   document.querySelectorAll('[data-palette-choice]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.paletteChoice===palette)));
   document.querySelectorAll('[data-color-mode]').forEach(el=>el.value=dark?'dark':'light');
   document.querySelectorAll('[data-preview]').forEach(el=>{const c=palettes[el.dataset.preview];el.style.setProperty('--preview-bg',dark?`hsl(${c.hue} 16% 10%)`:`hsl(${c.hue} 24% 94%)`);el.style.setProperty('--preview-card',dark?`hsl(${c.hue} 14% 22%)`:'#fff');el.style.setProperty('--preview-accent',dark?c.dark:c.light);});
@@ -955,22 +1037,61 @@ function certPill(c) {
   return '<span class="pill warn">' + certStatusLabel(c.status) + '</span>';
 }
 
+const NAV_ICONS = {
+  overview: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  nodes: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><circle cx="7" cy="7" r=".8" fill="currentColor"/><circle cx="7" cy="17" r=".8" fill="currentColor"/></svg>',
+  subs: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+  certs: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg>',
+  stats: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>',
+  notifiers: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+};
+let sbNodesOpen = null; // null=按节点数自动决定（<=12默认展开）
+let nodeHubTab = 'nodes'; // 'nodes' | 'inbounds'
+let nodeDetailTab = {}; // nodeId -> 'inbounds' | 'config' | 'versions'
+function toggleSbNodes(e) {
+  if (e) e.stopPropagation();
+  const cur = sbNodesOpen === null ? (nodesData.length > 0 && nodesData.length <= 12) : sbNodesOpen;
+  sbNodesOpen = !cur;
+  renderSidebar();
+}
+function activeNodeIdForNav() {
+  if (sel.type === 'node') return sel.id;
+  if (sel.type === 'inbound') return sel.parentId || inboundNodeId(sel.id);
+  if (sel.type === 'client') return inboundNodeId(sel.parentId);
+  return null;
+}
+
 function renderSidebar() {
   const sb = document.getElementById('sidebar');
   const online = nodesData.filter(n => n.status === 'online').length;
-  const clients = Object.values(clientsCache).reduce((n, a) => n + (a || []).length, 0);
   const pendingDeploys = nodesData.filter(n => deployState[n.id] && deployState[n.id].pending).length;
+  const inNodeSection = sel.type === 'nodes' || sel.type === 'inbounds' || sel.type === 'node' || sel.type === 'inbound' || sel.type === 'client';
+  const showQuickNodes = nodesData.length > 0 && (sbNodesOpen === null ? nodesData.length <= 12 : sbNodesOpen);
+  const actNid = activeNodeIdForNav();
+  let nodeTreeHtml = '';
+  if (showQuickNodes) {
+    nodeTreeHtml = '<div class="sb-nodes">' + nodesData.map(n => {
+      const cnt = (inboundsCache[n.id] || []).length;
+      return '<div class="sb-node-item ' + (Number(actNid) === Number(n.id) ? 'active' : '') + '" onclick="selectNode(' + n.id + ')" title="' + esc(n.name + ' · ' + n.address) + '"><span class="dot ' + dotOf(n) + '"></span><span class="lbl">' + esc(n.name) + '</span>' + (cnt ? '<span class="meta">' + cnt + '</span>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  const expandBtn = nodesData.length ? '<button class="sb-toggle" onclick="toggleSbNodes(event)" title="' + (showQuickNodes ? '收起节点列表' : '展开节点列表') + '">' + (showQuickNodes ? '▾' : '▸') + '</button>' : '';
   let h = '<div class="sb-head">核心导航</div>' +
-    navItem(!sel.type, '01', '运行概览', '', 'selectOverview()') +
-    navItem(sel.type === 'nodes' || sel.type === 'node', '02', '节点管理', online + '/' + nodesData.length, 'selectNodeHub()') +
-    navItem(sel.type === 'inbounds' || sel.type === 'inbound' || sel.type === 'client', '03', '入站管理', inboundCatalog.length, 'selectInboundHub()') +
-    navItem((sel.type === 'resources' && sel.section !== 'certificates') || sel.type === 'sub', '04', '订阅管理', subsData.length, 'selectSubscriptionHub()') +
-    navItem((sel.type === 'resources' && sel.section === 'certificates') || sel.type === 'cert', '05', '证书管理', certsData.length, 'selectCertificateHub()') +
+    navItem(!sel.type, NAV_ICONS.overview, '运行概览', '', 'selectOverview()') +
+    '<div class="ti ' + (inNodeSection && !actNid ? 'active' : '') + '" onclick="selectNodeHub()"><span class="nav-ic">' + NAV_ICONS.nodes + '</span><span class="lbl">节点管理</span><span class="nav-count">' + online + '/' + nodesData.length + '</span>' + expandBtn + '</div>' +
+    nodeTreeHtml +
+    navItem((sel.type === 'resources' && sel.section !== 'certificates') || sel.type === 'sub', NAV_ICONS.subs, '订阅管理', subsData.length, 'selectSubscriptionHub()') +
+    navItem((sel.type === 'resources' && sel.section === 'certificates') || sel.type === 'cert', NAV_ICONS.certs, '证书管理', certsData.length, 'selectCertificateHub()') +
     '<div class="sb-head">运维管理</div>' +
-    navItem(sel.type === 'stats', '↗', '流量统计', '', 'selectStats()') +
-    navItem(sel.type === 'notifiers' || sel.type === 'notifier', '!', '预警通知', notifData.length, 'selectNotifierHub()') +
-    navItem(sel.type === 'settings', '⚙', '系统设置', '', 'selectSettings()') +
-    '<div class="sidebar-foot">运行摘要<br>在线节点&nbsp;&nbsp;<b>' + online + '/' + nodesData.length + '</b><br>待下发节点&nbsp;&nbsp;<b>' + pendingDeploys + '</b><br>已启用入站&nbsp;&nbsp;<b>' + inboundCatalog.filter(x=>x.enabled).length + '</b><br>通知渠道&nbsp;&nbsp;<b>' + notifData.filter(x=>x.enabled).length + '/' + notifData.length + '</b></div>';
+    navItem(sel.type === 'stats', NAV_ICONS.stats, '流量统计', '', 'selectStats()') +
+    navItem(sel.type === 'notifiers' || sel.type === 'notifier', NAV_ICONS.notifiers, '预警通知', notifData.length, 'selectNotifierHub()') +
+    navItem(sel.type === 'settings', NAV_ICONS.settings, '系统设置', '', 'selectSettings()') +
+    '<div class="sidebar-foot">' +
+      '<div class="sf-row"><span>在线节点</span><b>' + online + ' / ' + nodesData.length + '</b></div>' +
+      '<div class="sf-row"><span>已启用入站</span><b>' + inboundCatalog.filter(x=>x.enabled).length + ' / ' + inboundCatalog.length + '</b></div>' +
+      '<div class="sf-row"><span>待下发配置</span><b class="' + (pendingDeploys ? 'warn' : '') + '">' + pendingDeploys + '</b></div>' +
+    '</div>';
   sb.innerHTML = h;
   const hb = document.getElementById('hbStatus'); if (hb) hb.textContent = online + '/' + nodesData.length;
   persistDeployState();
@@ -1008,13 +1129,14 @@ async function applyRoute() {
   document.getElementById('headerRight').classList.remove('mobile-open');
   if (p[0] === 'overview') sel = { type:null, id:null, parentId:null };
   else if (p[0] === 'nodes' && id) { sel = { type:'node', id, parentId:null }; await ensureInbounds(id); }
-  else if (p[0] === 'nodes') sel = { type:'nodes', id:null, parentId:null };
+  else if (p[0] === 'nodes') { nodeHubTab = (route.query.get('tab') === 'inbounds') ? 'inbounds' : 'nodes'; sel = { type:'nodes', id:null, parentId:null }; }
   else if (p[0] === 'inbounds' && id) {
     let nodeId = +(route.query.get('node') || 0) || inboundNodeId(id);
+    if (nodeId) await ensureInbounds(nodeId);
     sel = { type:'inbound', id, parentId:nodeId || null };
     await ensureClients(id);
   }
-  else if (p[0] === 'inbounds') sel = { type:'inbounds', id:null, parentId:null };
+  else if (p[0] === 'inbounds') { nodeHubTab = 'inbounds'; sel = { type:'nodes', id:null, parentId:null }; }
   else if (p[0] === 'clients' && id) { const inboundId = +(route.query.get('inbound') || 0); sel = { type:'client', id, parentId:inboundId || null }; }
   else if (p[0] === 'subscriptions' && id) sel = { type:'sub', id, parentId:null };
   else if (p[0] === 'certificates' && id) sel = { type:'cert', id, parentId:null };
@@ -1045,7 +1167,7 @@ async function ensureClients(id) {
   if (!clientsCache[id]) {
     clientsCache[id] = await api('GET', '/inbounds/' + id + '/clients') || [];
     renderSidebar();
-    if (!sel.type) renderWelcome(); else if (sel.type === 'inbounds') renderInboundHub();
+    if (!sel.type) renderWelcome(); else if (sel.type === 'nodes' || sel.type === 'inbounds') renderNodeHub();
   }
 }
 // 由入站 id 反查所属节点 id（弹窗内操作时 sel 可能是节点类型）
@@ -1054,8 +1176,8 @@ function inboundNodeId(inboundId) {
 }
 function selectClient(id, inboundId) { navigate('/clients/' + id + '?inbound=' + inboundId); }
 function selectOverview() { navigate('/overview'); }
-function selectNodeHub() { navigate('/nodes'); }
-function selectInboundHub() { navigate('/inbounds'); }
+function selectNodeHub(tab) { navigate(tab === 'inbounds' ? '/nodes?tab=inbounds' : '/nodes'); }
+function selectInboundHub() { navigate('/nodes?tab=inbounds'); }
 function selectSubscriptionHub() { navigate('/resources/subscriptions'); }
 function selectCertificateHub() { navigate('/resources/certificates'); }
 function selectSub(id) { navigate('/subscriptions/' + id); }
@@ -1189,7 +1311,7 @@ async function hydrateMissingMapCoords() {
   }));
   if (document.getElementById('worldMap')) drawWorldMap();
 }
-function pageHead(kicker, title, desc, actions) { return '<div class="page-head"><div><h1>' + title + '</h1><p>' + desc + '</p></div><div class="btnrow">' + (actions || '') + '</div></div>'; }
+function pageHead(kicker, title, desc, actions) { return '<div class="page-head"><div>' + (kicker ? '<div class="kicker">' + esc(kicker) + '</div>' : '') + '<h1>' + title + '</h1><p>' + desc + '</p></div><div class="btnrow">' + (actions || '') + '</div></div>'; }
 function telemetry(label, value, note, cls) { return '<div class="telemetry ' + cls + '"><div class="t-label">' + label + '</div><div class="t-value">' + value + '</div><div class="t-note">' + note + '</div></div>'; }
 function sparkBars(daily) { const ds = daily || []; if (!ds.length) return '<div class="empty compact">暂无流量上报数据</div>'; let max=Math.max(...ds.map(x=>(+x.up||0)+(+x.down||0)),1); return '<div class="spark">'+ds.map(x=>'<span title="'+esc(x.date||'')+' '+fmtBytes((+x.up||0)+(+x.down||0))+'" style="height:'+Math.max(4,(((+x.up||0)+(+x.down||0))/max*100))+'%"></span>').join('')+'</div>'; }
 function trafficLineChart(daily) {
@@ -1205,25 +1327,86 @@ function trafficLineChart(daily) {
   const labels=ds.map((d,i)=>{if(i!==0&&i!==ds.length-1&&i!==Math.floor((ds.length-1)/2))return '';return '<text x="'+x(i).toFixed(1)+'" y="'+(H-7)+'" text-anchor="middle">'+esc((d.date||'').slice(5))+'</text>';}).join('');
   return '<svg class="traffic-line" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="近 30 天总流量曲线">'+grid+'<line class="axis" x1="'+L+'" x2="'+(L+iw)+'" y1="'+(T+ih)+'" y2="'+(T+ih)+'"/><path class="area-total" d="'+area+'"/><path class="line-total" d="'+line+'"/>'+points+labels+'</svg><div class="traffic-legend"><span><i></i>总流量（入站 + 出站）</span></div>';
 }
-function fleetRows(ns) { if (!ns.length) return '<div class="empty">暂无节点</div>'; return ns.map(n=>{const online=n.status==='online';const heartbeat=n.last_heartbeat?new Date(n.last_heartbeat).toLocaleString():'尚未上报';const region=regionLabel(n);return '<div class="fleet-row" data-search-row><span><span class="dot '+dotOf(n)+'"></span> &nbsp;<b>'+esc(n.name)+'</b><span class="node-region">'+esc(region)+'</span></span><span><span class="pill '+(online?'ok':'off')+'">'+(online?'在线':'离线')+'</span></span><span>最近心跳<br><code>'+esc(heartbeat)+'</code></span><span>'+deployPill(n.id)+'</span><button class="secondary small" onclick="selectNode('+n.id+')">管理</button></div>'}).join(''); }
+function fleetRows(ns) {
+  if (!ns.length) return '<div class="empty">暂无节点，点击右上角「添加节点」开始部署。</div>';
+  return ns.map(n => {
+    const online = n.status === 'online';
+    const heartbeat = n.last_heartbeat ? new Date(n.last_heartbeat).toLocaleString() : '尚未上报';
+    const region = regionLabel(n);
+    const ins = inboundsCache[n.id] || [];
+    const cliCount = ins.reduce((acc, inb) => acc + ((clientsCache[inb.id] || []).length), 0);
+    const proxySummary = ins.length + ' 入站 · ' + cliCount + ' 客户端';
+    return '<div class="fleet-row" data-search-row>' +
+      '<span><span class="node-title"><span class="dot ' + dotOf(n) + '"></span>' + esc(n.name) + (!n.enabled ? ' <span class="badge warn">已停用</span>' : '') + '</span><span class="node-region">' + esc(region) + ' · ' + esc(n.address) + '</span></span>' +
+      '<span><span class="pill ' + (online ? 'ok' : 'off') + '">' + (online ? '在线' : '离线') + '</span></span>' +
+      '<span class="muted">' + esc(proxySummary) + '</span>' +
+      '<span><span class="muted" style="font-size:11px">最近心跳</span><br><code>' + esc(heartbeat) + '</code></span>' +
+      '<span>' + deployPill(n.id) + '</span>' +
+      '<button class="secondary small" onclick="selectNode(' + n.id + ')">管理</button></div>';
+  }).join('');
+}
 function attentionRows(offline, certIssues) { if (!offline && !certIssues) return '<div class="empty compact">暂无已知异常</div>'; let h=''; if(offline) h+='<div class="attention-row"><span>离线或未上报节点</span><span class="pill off">'+offline+'</span><button class="secondary small" onclick="selectNodeHub()">查看</button></div>'; if(certIssues) h+='<div class="attention-row"><span>失败或 30 天内到期证书</span><span class="pill warn">'+certIssues+'</span><button class="secondary small" onclick="selectCertificateHub()">查看</button></div>'; return h; }
 async function loadOverviewStats() { const d=await api('GET','/stats/overview'); if(d){statsData=d;if(!sel.type)renderWelcome();} }
 async function refreshDashboard() { await Promise.all([loadNodes(),loadSubs(),loadCerts(),loadNotifiers(),loadAllInbounds(),loadOverviewStats()]); if(!sel.type) renderWelcome(); }
 
 function renderNodeHub() {
-  const online=nodesData.filter(n=>n.status==='online').length, pending=nodesData.filter(n=>deployState[n.id]&&deployState[n.id].pending).length;
-  let h=pageHead('资源 / 节点', '节点管理', '管理节点连接、运行状态和配置下发。','<button class="secondary small" onclick="loadNodes()">刷新状态</button><button class="secondary small" onclick="syncAllNodes()">全部下发</button><button class="small" onclick="showCreateNode()">添加节点</button>')+
-    '<div class="telemetry-grid compact">'+telemetry('节点总数',nodesData.length,'已注册节点代理','')+telemetry('在线节点',online,'最近心跳正常','green')+telemetry('待下发配置',pending,pending?'存在未应用修改':'配置已同步',pending?'amber':'green')+'</div><div class="card"><h2>受管节点</h2>'+listToolbar('nodes-list','搜索节点、地址或状态…',nodesData.length)+'<div data-list="nodes-list">'+fleetRows(nodesData)+'</div><div class="filtered-empty" data-filter-empty="nodes-list">没有匹配的节点</div></div>';
-  document.getElementById('main').innerHTML=h;
+  const online = nodesData.filter(n => n.status === 'online').length;
+  const pending = nodesData.filter(n => deployState[n.id] && deployState[n.id].pending).length;
+  const enabledInb = inboundCatalog.filter(x => x.enabled).length;
+  const tabBar = '<div class="tabs" role="tablist">' +
+    '<button class="tab-btn ' + (nodeHubTab === 'nodes' ? 'active' : '') + '" onclick="selectNodeHub(\'nodes\')">按节点管理 <span class="tab-badge">' + nodesData.length + '</span></button>' +
+    '<button class="tab-btn ' + (nodeHubTab === 'inbounds' ? 'active' : '') + '" onclick="selectNodeHub(\'inbounds\')">全部入站检索 <span class="tab-badge">' + inboundCatalog.length + '</span></button>' +
+  '</div>';
+
+  if (nodeHubTab === 'inbounds') {
+    const rows = inboundCatalog.map(i => {
+      const node = nodesData.find(n => n.id === i.node_id);
+      const loaded = Object.prototype.hasOwnProperty.call(clientsCache, i.id);
+      const count = loaded ? (clientsCache[i.id] || []).length : '—';
+      return '<tr data-search-row>' +
+        '<td><b>' + esc(i.name || ('入站 #' + i.id)) + '</b><br><span class="muted" style="cursor:pointer" onclick="selectNode(' + i.node_id + ')">' + esc(node && node.name || ('节点 #' + i.node_id)) + '</span></td>' +
+        '<td><span class="badge blue">' + esc(i.protocol) + '</span></td>' +
+        '<td>' + i.port + ' / ' + esc(i.transport || 'tcp') + '</td>' +
+        '<td>' + securityPill(i) + '</td>' +
+        '<td>' + count + '</td>' +
+        '<td>' + (i.connectivity === 'ok' ? '<span class="pill ok">连通</span>' : i.connectivity === 'fail' ? '<span class="pill off">失败</span>' : '<span class="pill neutral">未探测</span>') + '</td>' +
+        '<td><button class="secondary small" onclick="selectInbound(' + i.id + ',' + i.node_id + ')">管理</button></td></tr>';
+    }).join('');
+    document.getElementById('main').innerHTML =
+      pageHead('节点与代理', '节点管理', '统一管理代理节点、入站端口与客户端；可在上方切换按节点或全局入站视图。',
+        '<button class="secondary small" onclick="loadAllInbounds()">刷新入站</button>' +
+        (nodesData.length ? '<button class="small" onclick="showCreateInbound()">创建入站</button>' : '<button class="small" onclick="showCreateNode()">先添加节点</button>')) +
+      '<div class="telemetry-grid compact">' +
+        telemetry('在线节点', online + '<small> / ' + nodesData.length + '</small>', '心跳正常节点', 'green') +
+        telemetry('已启用入站', enabledInb + '<small> / ' + inboundCatalog.length + '</small>', '跨全部节点汇总', '') +
+        telemetry('待下发配置', pending, pending ? '存在未应用修改' : '配置已同步', pending ? 'amber' : 'green') +
+      '</div>' +
+      tabBar +
+      '<div class="card"><h2>全部入站（跨节点检索）</h2>' +
+        listToolbar('inbounds-list', '搜索入站名、节点名、协议、端口或状态…', inboundCatalog.length) +
+        '<div class="tblwrap"><table class="tbl"><thead><tr><th>入站 / 所属节点</th><th>协议</th><th>端口 / 传输</th><th>安全层</th><th>客户端</th><th>连通性</th><th></th></tr></thead>' +
+        '<tbody data-list="inbounds-list">' + (rows || '<tr><td colspan="7" class="empty">暂无入站</td></tr>') + '</tbody></table>' +
+        '<div class="filtered-empty" data-filter-empty="inbounds-list">没有匹配的入站</div></div></div>';
+    restoreListFilter('inbounds-list');
+    return;
+  }
+
+  let h = pageHead('节点与代理', '节点管理', '按节点管理代理入站、客户端与配置下发；切换到「全部入站检索」可跨节点排查端口。',
+      '<button class="secondary small" onclick="loadNodes()">刷新状态</button><button class="secondary small" onclick="syncAllNodes()">全部下发</button><button class="small" onclick="showCreateNode()">添加节点</button>') +
+    '<div class="telemetry-grid compact">' +
+      telemetry('在线节点', online + '<small> / ' + nodesData.length + '</small>', '心跳正常节点', 'green') +
+      telemetry('已启用入站', enabledInb + '<small> / ' + inboundCatalog.length + '</small>', '跨全部节点汇总', '') +
+      telemetry('待下发配置', pending, pending ? '存在未应用修改' : '配置已同步', pending ? 'amber' : 'green') +
+    '</div>' +
+    tabBar +
+    '<div class="card"><h2>受管节点</h2>' +
+      listToolbar('nodes-list', '搜索节点名称、地址、区域或状态…', nodesData.length) +
+      '<div data-list="nodes-list">' + fleetRows(nodesData) + '</div>' +
+      '<div class="filtered-empty" data-filter-empty="nodes-list">没有匹配的节点</div></div>';
+  document.getElementById('main').innerHTML = h;
   restoreListFilter('nodes-list');
 }
-function renderInboundHub() {
-  const enabled=inboundCatalog.filter(x=>x.enabled).length, users=Object.values(clientsCache).reduce((n,a)=>n+(a||[]).length,0);
-  let rows=inboundCatalog.map(i=>{const node=nodesData.find(n=>n.id===i.node_id);const loaded=Object.prototype.hasOwnProperty.call(clientsCache,i.id);const count=loaded?(clientsCache[i.id]||[]).length:'—';return '<tr data-search-row><td><b>'+esc(i.name||('入站 #'+i.id))+'</b><br><span class="muted">'+esc(node&&node.name||('节点 #'+i.node_id))+'</span></td><td><span class="badge blue">'+esc(i.protocol)+'</span></td><td>'+i.port+' / '+esc(i.transport||'tcp')+'</td><td>'+securityPill(i)+'</td><td>'+count+'</td><td>'+(i.connectivity==='ok'?'<span class="pill ok">连通</span>':i.connectivity==='fail'?'<span class="pill off">失败</span>':'<span class="pill neutral">未探测</span>')+'</td><td><button class="secondary small" onclick="selectInbound('+i.id+','+i.node_id+')">查看</button></td></tr>'}).join('');
-  document.getElementById('main').innerHTML=pageHead('资源 / 入站','入站管理','管理代理入口、传输方式、TLS 和客户端。','<button class="secondary small" onclick="loadAllInbounds()">重新载入</button>'+(nodesData.length?'<button class="small" onclick="showCreateInbound()">创建入站</button>':'<button class="small" onclick="showCreateNode()">先添加节点</button>'))+
-    '<div class="telemetry-grid compact">'+telemetry('全部入站',inboundCatalog.length,'已配置端口','')+telemetry('已启用',enabled,'配置启用状态','green')+telemetry('已加载客户端',users,'正在按入站汇总','')+'</div><div class="card"><h2>入站目录</h2>'+listToolbar('inbounds-list','搜索入站、节点、协议或端口…',inboundCatalog.length)+'<div class="tblwrap"><table class="tbl"><thead><tr><th>入站 / 节点</th><th>协议</th><th>端口 / 传输</th><th>安全</th><th>用户</th><th>连通性</th><th></th></tr></thead><tbody data-list="inbounds-list">'+(rows||'<tr><td colspan="7" class="empty">暂无入站</td></tr>')+'</tbody></table><div class="filtered-empty" data-filter-empty="inbounds-list">没有匹配的入站</div></div></div>';
-  restoreListFilter('inbounds-list');
-}
+function renderInboundHub() { nodeHubTab = 'inbounds'; renderNodeHub(); }
 function renderResourceHub() {
   const section = sel.section === 'certificates' ? 'certificates' : 'subscriptions';
   const subCards=subsData.map(s=>'<div class="resource-card" data-search-row><span class="badge blue">'+formatName(s.format)+'</span><h3>'+esc(s.name)+'</h3><code>'+((s.mode==='acl4ssr'||s.mode==='acl4ssr_online')?'已启用 ACL4SSR 规则':'直连配置')+'</code><div class="btnrow"><button class="secondary small" onclick="copyText(location.origin+\'/api/v1/sub/'+s.token+'\')">复制链接</button><button class="secondary small" onclick="showSubscriptionQr('+s.id+')">二维码</button><button class="secondary small" onclick="selectSub('+s.id+')">管理</button></div></div>').join('');
@@ -1362,6 +1545,13 @@ function filterRows(tbId, q) {
   tb.querySelectorAll('tr').forEach(tr => { tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none'; });
 }
 
+function setNodeDetailTab(id, tab) {
+  if (dirtyFields().length && !window.confirm('当前标签页有未保存的修改，确定切换吗？')) return;
+  editedFields.clear();
+  nodeDetailTab[id] = tab;
+  renderNodeDetail(id);
+}
+
 // ---- 节点详情 ----
 let renderSeq = 0; // 异步渲染序号,防止快速切换时旧请求覆盖新视图
 async function renderNodeDetail(id) {
@@ -1380,37 +1570,77 @@ async function renderNodeDetail(id) {
   if (inst && inst.command) { cmd = inst.command; installCmdCache = cmd; }
   else installCmdCache = ''; // 获取失败时清空缓存,避免复制到上一个节点的命令
   const tp = trafficParts(n.monthly_traffic_bytes);
+  const totalClients = ins.reduce((acc, inb) => acc + ((clientsCache[inb.id] || []).length), 0);
+  const tab = nodeDetailTab[id] || 'inbounds';
+  const versions = d.config_versions || [];
   if (seq !== renderSeq || epoch !== routeEpoch) return;
+
+  const tabsHtml = '<div class="tabs" role="tablist">' +
+    '<button class="tab-btn ' + (tab === 'inbounds' ? 'active' : '') + '" onclick="setNodeDetailTab(' + n.id + ',\'inbounds\')">入站与客户端 <span class="tab-badge">' + ins.length + '</span></button>' +
+    '<button class="tab-btn ' + (tab === 'config' ? 'active' : '') + '" onclick="setNodeDetailTab(' + n.id + ',\'config\')">节点配置</button>' +
+    '<button class="tab-btn ' + (tab === 'versions' ? 'active' : '') + '" onclick="setNodeDetailTab(' + n.id + ',\'versions\')">下发记录 <span class="tab-badge">' + versions.length + '</span></button>' +
+  '</div>';
+
+  let tabBody = '';
+  if (tab === 'inbounds') {
+    tabBody =
+      '<div class="card">' +
+      '<div class="card-head"><h2>代理入站（' + ins.length + '）</h2><div class="btnrow" style="margin:0"><button class="small" onclick="showCreateInbound(' + n.id + ')">+ 添加入站</button><button class="secondary small" onclick="withBusy(this, () => syncNode(' + n.id + '))">下发并应用</button></div></div>' +
+      (ins.length
+        ? '<div class="tblwrap"><table class="tbl"><thead><tr><th>名称 / 协议</th><th>端口 / 传输</th><th>安全层</th><th>启用</th><th>连通性</th><th>客户端</th><th>自愈</th><th></th></tr></thead><tbody>' +
+          ins.map(inb => '<tr>' +
+            '<td><b>' + esc(inboundLabel(inb)) + '</b> <span class="badge blue">' + esc(inb.protocol) + '</span></td>' +
+            '<td>' + inb.port + ' / ' + esc(inb.transport || 'tcp') + '</td>' +
+            '<td>' + securityPill(inb) + '</td>' +
+            '<td><input type="checkbox" ' + (inb.enabled ? 'checked' : '') + ' onchange="toggleInbound(' + inb.id + ',' + n.id + ')"></td>' +
+            '<td>' + (inb.connectivity === 'ok' ? '<span class="pill ok">连通</span>' : (inb.connectivity === 'fail' ? '<span class="pill off">不通</span>' : '<span class="pill neutral">未探测</span>')) + '</td>' +
+            '<td>' + (clientsCache[inb.id] ? clientsCache[inb.id].length : '—') + '</td>' +
+            '<td class="muted">' + (inb.auto_heal_interval > 0 ? inb.auto_heal_interval + ' 分' : '关闭') + (inb.heal_count ? ' · ' + inb.heal_count + ' 次' : '') + '</td>' +
+            '<td><button class="secondary small" onclick="selectInbound(' + inb.id + ',' + n.id + ')">管理客户端</button> <button class="danger small" onclick="delInbound(' + inb.id + ',' + n.id + ')">删除</button></td></tr>').join('') +
+          '</tbody></table></div>'
+        : '<div class="empty">该节点还没有配置代理入站，点击右上角「+ 添加入站」创建第一个入口。</div>') +
+      '</div>';
+  } else if (tab === 'config') {
+    tabBody =
+      '<div class="card"><h2>节点基本配置</h2>' +
+      '<div class="field-grid">' +
+      '<div><label>名称</label><input id="n_name" value="' + esc(n.name) + '"></div>' +
+      '<div><label>地址 ip:port</label><input id="n_addr" value="' + esc(n.address) + '" placeholder="1.2.3.4:8081"></div>' +
+      '<div><label>区域</label><input id="n_region" value="' + esc(regionLabel(n)) + '" disabled></div>' +
+      '<div><label>标签（逗号分隔）</label><input id="n_tags" value="' + esc(n.tags || '') + '" placeholder="如 hk,edge,production"></div>' +
+      '<div><label>节点启用</label><div style="padding-top:8px"><label class="chk"><input id="n_enabled" type="checkbox" ' + (n.enabled ? 'checked' : '') + '> 允许该节点运行与接收下发</label></div></div>' +
+      '<div><label>端口范围</label><input id="n_portrange" value="' + esc((n.port_range || '').trim()) + '" placeholder="如 10000-20000,30000-40000" oninput="this.value=this.value.replace(/[\\t\\r\\n ]+/g,\'\')"></div>' +
+      '<div><label>月流量上限（0=不限）</label><div style="display:flex;gap:8px;align-items:center"><input id="n_mtraffic" type="number" min="0" step="any" value="' + tp.v + '" style="flex:1;min-width:0">' + unitSelect(tp.unit) + '</div></div>' +
+      '<div><label>到期时间</label><input id="n_expire" type="datetime-local" value="' + toDTLocal(n.expires_at) + '"></div>' +
+      '<div><label>Agent 版本</label><input value="' + esc(n.agent_version || '-') + '" disabled></div>' +
+      '<div><label>当前心跳间隔（全局设置见「系统设置」）</label><input value="' + esc((n.heartbeat_interval || 30) + ' 秒') + '" disabled></div>' +
+      '</div>' +
+      '<div class="btnrow">' +
+      '<button onclick="withBusy(this, () => saveNode(' + n.id + '))">保存节点配置</button>' +
+      '<button class="secondary" onclick="copyInstall()">复制接入命令</button>' +
+      '<button class="danger" onclick="delNode(' + n.id + ')">删除节点</button></div></div>';
+  } else {
+    tabBody =
+      '<div class="card">' +
+      '<div class="card-head"><h2>配置下发记录</h2><div class="btnrow" style="margin:0"><button class="secondary small" onclick="withBusy(this, () => syncNode(' + n.id + '))">立即重新下发</button></div></div>' +
+      (versions.length
+        ? '<div class="tblwrap"><table class="tbl"><thead><tr><th>版本</th><th>状态</th><th>时间</th><th>错误详情</th></tr></thead><tbody>' +
+          versions.map(v => '<tr><td><b>v' + v.version + '</b></td><td>' + (v.status === 'applied' ? '<span class="pill ok">已应用</span>' : (v.status === 'failed' ? '<span class="pill off">失败</span>' : '<span class="pill warn">' + esc(v.status) + '</span>')) + '</td><td>' + esc((v.applied_at || '').replace('T', ' ').slice(0, 19)) + '</td><td class="muted">' + esc(v.error || '—') + '</td></tr>').join('') +
+          '</tbody></table></div>'
+        : '<div class="empty">尚无下发记录。</div>') +
+      '</div>';
+  }
+
   main.innerHTML =
-    detailHead('节点', n.name, '/nodes', onlinePill(n) + ' ' + deployPill(n.id)) +
-    '<div class="card"><h2>基本信息</h2>' +
-    '<div class="field-grid">' +
-    '<div><label>名称</label><input id="n_name" value="' + esc(n.name) + '"></div>' +
-    '<div><label>地址 ip:port</label><input id="n_addr" value="' + esc(n.address) + '" placeholder="1.2.3.4:8081"></div>' +
-    '<div><label>区域</label><input id="n_region" value="' + esc(regionLabel(n)) + '" disabled></div>' +
-    '<div><label>标签（逗号分隔）</label><input id="n_tags" value="' + esc(n.tags || '') + '" placeholder="如 hk,edge,production"></div>' +
-    '<div><label>节点启用</label><input id="n_enabled" type="checkbox" ' + (n.enabled ? 'checked' : '') + '></div>' +
-    '<div><label>端口范围</label><input id="n_portrange" value="' + esc((n.port_range || '').trim()) + '" placeholder="如 10000-20000,30000-40000" oninput="this.value=this.value.replace(/[\\t\\r\\n ]+/g,\'\')"></div>' +
-    '<div><label>月流量上限（0=不限）</label><div style="display:flex;gap:8px;align-items:center"><input id="n_mtraffic" type="number" min="0" step="any" value="' + tp.v + '" style="flex:1;min-width:0">' + unitSelect(tp.unit) + '</div></div>' +
-    '<div><label>到期时间</label><input id="n_expire" type="datetime-local" value="' + toDTLocal(n.expires_at) + '"></div>' +
-    '<div><label>客户端版本</label><input value="' + esc(n.agent_version || '-') + '" disabled></div>' +
-    '<div><label>当前心跳间隔（全局设置见「系统设置」）</label><input value="' + esc((n.heartbeat_interval || 30) + ' 秒') + '" disabled></div>' +
-    '<div><label>本月已用</label><div class="mbar"><div class="mbar-fill" id="n_mused_fill" style="width:0%"></div></div><div class="muted" id="n_mused" style="margin-top:4px;font-size:12px">加载中…</div></div>' +
+    detailHead([{ label: '节点管理', route: '/nodes' }], n.name, '/nodes',
+      onlinePill(n) + ' ' + deployPill(n.id) + (!n.enabled ? ' <span class="pill off">已停用</span>' : ''), '返回节点列表') +
+    '<div class="telemetry-grid">' +
+      telemetry('节点地址', '<span style="font-size:15px;font-family:monospace">' + esc(n.address) + '</span>', esc(regionLabel(n)) + (n.agent_version ? ' · ' + esc(n.agent_version) : ''), n.status === 'online' ? 'green' : 'amber') +
+      telemetry('代理入口', ins.length + '<small> 入站 · ' + totalClients + ' 客户端</small>', '启用中 ' + ins.filter(x => x.enabled).length + ' 个', '') +
+      '<div class="telemetry"><div class="t-label">本月已用流量</div><div style="margin:10px 0 6px"><div class="mbar"><div class="mbar-fill" id="n_mused_fill" style="width:0%"></div></div></div><div class="t-note" id="n_mused">加载中…</div></div>' +
+      '<div class="telemetry"><div class="t-label">快捷操作</div><div class="btnrow" style="margin-top:10px"><button class="small" onclick="withBusy(this, () => syncNode(' + n.id + '))">下发配置</button><button class="secondary small" onclick="copyInstall()">接入命令</button></div></div>' +
     '</div>' +
-    '<div class="btnrow">' +
-    '<button onclick="withBusy(this, () => saveNode(' + n.id + '))">保存节点</button>' +
-    '<button onclick="withBusy(this, () => syncNode(' + n.id + '))">下发并应用</button>' +
-    '<button onclick="copyInstall()">复制命令</button>' +
-    '<button class="danger" onclick="delNode(' + n.id + ')">删除节点</button></div></div>' +
-    '<div class="card"><h2>入站（' + ins.length + '）</h2>' +
-    '<div class="tblwrap"><table class="tbl"><thead><tr><th>#</th><th>协议</th><th>端口</th><th>传输</th><th>安全</th><th>启用</th><th>状态</th><th>客户端</th><th>修复间隔</th><th>修复次数</th><th></th></tr></thead><tbody>' +
-    ins.map((inb, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(inb.protocol) + '</td><td>' + inb.port + '</td><td>' + esc(inb.transport || 'tcp') + '</td><td>' + securityPill(inb) + '</td><td><input type="checkbox" ' + (inb.enabled ? 'checked' : '') + ' onchange="toggleInbound(' + inb.id + ',' + n.id + ')"></td><td>' + (inb.connectivity === 'ok' ? '<span class="pill ok">连通</span>' : (inb.connectivity === 'fail' ? '<span class="pill off">不通</span>' : '<span class="pill warn">未知</span>')) + '</td><td>' + (clientsCache[inb.id] ? clientsCache[inb.id].length : '—') + '</td><td>' + (inb.auto_heal_interval > 0 ? inb.auto_heal_interval + ' 分' : '不修复') + '</td><td>' + (inb.heal_count || 0) + '</td><td><button class="secondary small" onclick="selectInbound(' + inb.id + ',' + n.id + ')">查看</button> <button class="danger small" onclick="delInbound(' + inb.id + ',' + n.id + ')">删除</button></td></tr>').join('') +
-    '</tbody></table></div>' +
-    '<div class="btnrow"><button onclick="showCreateInbound(' + n.id + ')">添加入站</button></div></div>' +
-    '<div class="card"><h2>下发记录</h2>' +
-    '<div class="tblwrap"><table class="tbl"><thead><tr><th>版本</th><th>状态</th><th>时间</th><th>错误</th></tr></thead><tbody>' +
-    (d.config_versions || []).map(v => '<tr><td>' + v.version + '</td><td>' + (v.status === 'applied' ? '<span class="pill ok">已应用</span>' : (v.status === 'failed' ? '<span class="pill off">失败</span>' : '<span class="pill warn">' + esc(v.status) + '</span>')) + '</td><td>' + esc((v.applied_at || '').replace('T', ' ').slice(0, 19)) + '</td><td class="muted">' + esc(v.error || '') + '</td></tr>').join('') +
-    '</tbody></table></div></div>';
+    tabsHtml + tabBody;
   if (seq !== renderSeq || epoch !== routeEpoch) return;
   detectRegion(id);
   loadNodeTraffic(id);
@@ -1786,7 +2016,10 @@ async function renderInboundDetail(id) {
   const cls = clientsCache[id] || [];
   const node = nodesData.find(x => x.id === nodeId);
   document.getElementById('main').innerHTML =
-    detailHead('入站 · ' + (node ? node.name : '#' + nodeId), inboundLabel(inb), '/inbounds') +
+    detailHead([
+      { label: '节点管理', route: '/nodes' },
+      { label: node ? node.name : ('节点 #' + nodeId), route: '/nodes/' + nodeId }
+    ], inboundLabel(inb), '/nodes/' + nodeId, securityPill(inb), '返回节点') +
     '<div class="card"><h2>入站配置</h2>' +
     '<div class="field-grid">' +
     '<div><label>名称（可选）</label><input id="ib_name" value="' + esc(inb.name || '') + '" placeholder="如 hk-tg-ws"></div>' +
@@ -1966,8 +2199,15 @@ async function renderClientDetail(id) {
   if (!c) { renderInboundDetail(inbId); return; }
   const tp = trafficParts(c.traffic_limit_bytes || 0);
   const unitOpts = [['mb', 'MB'], ['gb', 'GB'], ['tb', 'TB']].map(x => '<option value="' + x[0] + '"' + (x[0] === tp.unit ? ' selected' : '') + '>' + x[1] + '</option>').join('');
+  const nodeId = inboundNodeId(inbId);
+  const node = nodesData.find(x => x.id === nodeId);
+  const inb = (inboundsCache[nodeId] || []).find(x => x.id === inbId);
   document.getElementById('main').innerHTML =
-    detailHead('客户端', c.alias || c.uuid, '/inbounds/' + inbId + '?node=' + (inboundNodeId(inbId) || '')) +
+    detailHead([
+      { label: '节点管理', route: '/nodes' },
+      ...(nodeId ? [{ label: node ? node.name : ('节点 #' + nodeId), route: '/nodes/' + nodeId }] : []),
+      { label: inb ? inboundLabel(inb) : ('入站 #' + inbId), route: '/inbounds/' + inbId + '?node=' + (nodeId || '') }
+    ], c.alias || c.uuid.slice(0, 8), '/inbounds/' + inbId + '?node=' + (nodeId || ''), c.enabled ? '<span class="pill ok">启用</span>' : '<span class="pill off">停用</span>', '返回入站') +
     '<div class="card">' +
     '<label>UUID</label><input value="' + esc(c.uuid) + '" disabled>' +
     '<div class="row">' +
@@ -2445,7 +2685,7 @@ async function loadAllInbounds() {
     Object.keys(clientsCache).forEach(k => { if (!liveIds.has(Number(k))) delete clientsCache[k]; });
     v.forEach(inb => { (inboundsCache[inb.node_id] = inboundsCache[inb.node_id] || []).push(inb); });
     renderSidebar();
-    if (!sel.type) renderWelcome(); else if (sel.type === 'inbounds') renderInboundHub();
+    if (!sel.type) renderWelcome(); else if (sel.type === 'nodes' || sel.type === 'inbounds') renderNodeHub();
     // 后台预加载各入站客户端，展开入站时立即可显示（不阻塞当前渲染）
     v.forEach(inb => { ensureClients(inb.id); });
   }
