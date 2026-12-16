@@ -24,7 +24,7 @@ import (
 var Version = "1.2.5"
 
 func main() {
-	token := flag.String("token", "", "node token (from control plane registration)")
+	token := flag.String("token", "", "node token (prefer NP_TOKEN env var to avoid exposing token in process args)")
 	addr := flag.String("addr", ":54321", "agent listen address")
 	serverURL := flag.String("server", "http://127.0.0.1:8080", "control plane base URL")
 	nodeID := flag.String("node-id", "", "node id assigned by control plane")
@@ -35,15 +35,20 @@ func main() {
 	flag.Parse()
 	logging.Setup()
 
-	if *token == "" || *nodeID == "" {
-		log.Fatal("--token and --node-id are required")
+	// 优先命令行参数，缺省从 NP_TOKEN 环境变量读取（配合 systemd EnvironmentFile=0600，避免 ps 泄露）
+	tokenVal := *token
+	if tokenVal == "" {
+		tokenVal = os.Getenv("NP_TOKEN")
+	}
+	if tokenVal == "" || *nodeID == "" {
+		log.Fatal("--token (or NP_TOKEN env) and --node-id are required")
 	}
 	config.InitAgent()
 	agent.SetVersion(Version)
 
 	agent.SetCertDir(*certDir)
 	agent.SetConfig(agent.AgentConfig{
-		Token:     *token,
+		Token:     tokenVal,
 		Addr:      *addr,
 		ServerURL: *serverURL,
 		NodeID:    *nodeID,

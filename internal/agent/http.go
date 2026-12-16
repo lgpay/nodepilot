@@ -88,6 +88,7 @@ func RegisterRoutes(r *gin.Engine) {
 // PutCert 接收管理端下发的证书文件内容并落盘
 func PutCert(c *gin.Context) {
 	var body struct {
+		SubDir  string `json:"sub_dir"`
 		CertPEM string `json:"cert_pem"`
 		KeyPEM  string `json:"key_pem"`
 		CAPEM   string `json:"ca_pem"`
@@ -100,12 +101,16 @@ func PutCert(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "cert_pem and key_pem required"})
 		return
 	}
-	if err := ReceiveCert(body.CertPEM, body.KeyPEM, body.CAPEM); err != nil {
+	if !isSafeCertSubDir(body.SubDir) {
+		c.JSON(400, gin.H{"error": "invalid sub_dir"})
+		return
+	}
+	if err := ReceiveCert(body.SubDir, body.CertPEM, body.KeyPEM, body.CAPEM); err != nil {
 		log.Printf("[agent] save cert failed: %v", err)
 		c.JSON(500, gin.H{"error": "failed to save certificate"})
 		return
 	}
-	c.JSON(200, gin.H{"ok": true, "paths": CertPaths()})
+	c.JSON(200, gin.H{"ok": true, "paths": CertPaths(body.SubDir)})
 }
 
 // configMu 串行化 PutConfig，避免并发下发竞争同一配置路径

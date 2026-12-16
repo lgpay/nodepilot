@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"nodepilot/internal/config"
 	"nodepilot/internal/logging"
 	"nodepilot/internal/notify"
@@ -65,6 +66,7 @@ func main() {
 		slog.Warn("================================================================")
 	}
 
+	gin.SetMode(gin.ReleaseMode)
 	r := server.NewRouter(*webDir)
 	server.StartProbeScheduler()
 	server.StartCertRenewScheduler()

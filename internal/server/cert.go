@@ -20,12 +20,57 @@ import (
 )
 
 const (
-	ctrlCertDir   = "/opt/nodepilot/certs" // 管理端 lego 签发产物目录
-	legoBin       = "/usr/local/bin/lego"
-	agentCertFile = "/opt/nodepilot-agent/certs/fullchain.pem"
-	agentKeyFile  = "/opt/nodepilot-agent/certs/privkey.pem"
-	agentCaFile   = "/opt/nodepilot-agent/certs/ca.pem"
+	ctrlCertDir  = "/opt/nodepilot/certs" // 管理端 lego 签发产物目录
+	legoBin      = "/usr/local/bin/lego"
+	agentCertDir = "/opt/nodepilot-agent/certs"
 )
+
+// validCertDomain 严格校验域名格式（支持单层泛域名 *.example.com），防止 lego 参数注入或路径穿越。
+func validCertDomain(domain string) bool {
+	if domain == "" || len(domain) > 253 {
+		return false
+	}
+	d := strings.TrimPrefix(domain, "*.")
+	if strings.Contains(d, "*") {
+		return false
+	}
+	labels := strings.Split(d, ".")
+	if len(labels) < 2 {
+		return false
+	}
+	for _, label := range labels {
+		if len(label) == 0 || len(label) > 63 {
+			return false
+		}
+		if label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for _, r := range label {
+			if !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func agentCertPathsForDomain(domain string) (certPath, keyPath, caPath string) {
+	dir := agentCertDir + "/" + sanitize(domain)
+	return dir + "/fullchain.pem", dir + "/privkey.pem", dir + "/ca.pem"
+}
+
+// certSubDir 根据证书记录的 CertPath 推导 agent 端落盘子目录；
+// 兼容旧版直接存放在 /opt/nodepilot-agent/certs/fullchain.pem 的记录（返回 ""）。
+func certSubDir(cert model.Certificate) string {
+	prefix := agentCertDir + "/"
+	if strings.HasPrefix(cert.CertPath, prefix) {
+		rest := strings.TrimPrefix(cert.CertPath, prefix)
+		if idx := strings.Index(rest, "/"); idx > 0 {
+			return rest[:idx]
+		}
+	}
+	return ""
+}
 
 var certScheduler *taskqueue.Periodic
 
@@ -51,8 +96,13 @@ func CreateCert(c *gin.Context) {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
+	body.Domain = strings.ToLower(strings.TrimSpace(body.Domain))
 	if body.Domain == "" || body.CFAPIToken == "" {
 		c.JSON(400, gin.H{"error": "domain and cf_api_token required"})
+		return
+	}
+	if !validCertDomain(body.Domain) {
+		c.JSON(400, gin.H{"error": "域名格式不正确（仅支持合法域名或单层泛域名，如 *.example.com）"})
 		return
 	}
 	autoRenew := true
@@ -65,15 +115,16 @@ func CreateCert(c *gin.Context) {
 		c.JSON(500, gin.H{"error": "internal error"})
 		return
 	}
+	certPath, keyPath, caPath := agentCertPathsForDomain(body.Domain)
 	cert := model.Certificate{
 		Domain:     body.Domain,
 		CFEmail:    body.CFEmail,
 		CFTokenEnc: tokenEnc,
 		AutoRenew:  autoRenew,
 		Status:     "pending",
-		CertPath:   agentCertFile,
-		KeyPath:    agentKeyFile,
-		CAPath:     agentCaFile,
+		CertPath:   certPath,
+		KeyPath:    keyPath,
+		CAPath:     caPath,
 	}
 	if err := store.DB.Create(&cert).Error; err != nil {
 		log.Printf("[cert] create cert record failed: %v", err)
@@ -179,6 +230,10 @@ func DistributeCert(c *gin.Context) {
 
 // issueCert 调用 lego 走 Cloudflare DNS-01 签发/续签泛域名证书，返回到期时间
 func issueCert(domain, cfEmail, cfToken string) (time.Time, error) {
+	domain = strings.ToLower(strings.TrimSpace(domain))
+	if !validCertDomain(domain) {
+		return time.Time{}, fmt.Errorf("非法域名: %q", domain)
+	}
 	if _, err := exec.LookPath(legoBin); err != nil {
 		return time.Time{}, fmt.Errorf("lego 未安装: %s（管理端需安装 lego）", legoBin)
 	}
@@ -225,9 +280,11 @@ func distributeCert(cert model.Certificate) error {
 	if err := store.DB.Where("enabled = ?", true).Find(&nodes).Error; err != nil {
 		return fmt.Errorf("load enabled nodes: %w", err)
 	}
+	subDir := certSubDir(cert)
 	var lastErr error
 	for _, n := range nodes {
 		_, err := agentPut(n, "/agent/v1/cert", map[string]string{
+			"sub_dir":  subDir,
 			"cert_pem": string(certPEM),
 			"key_pem":  string(keyPEM),
 			"ca_pem":   string(caPEM),

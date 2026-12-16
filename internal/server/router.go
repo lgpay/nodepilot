@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -14,10 +15,47 @@ import (
 	"nodepilot/internal/store"
 )
 
+// redactRequestPath 对包含敏感 token 的订阅/二维码路由进行日志脱敏。
+func redactRequestPath(path string) string {
+	for _, prefix := range []string{"/api/v1/sub/", "/api/v1/qr/"} {
+		if strings.HasPrefix(path, prefix) {
+			return prefix + "[REDACTED]"
+		}
+	}
+	return path
+}
+
+// trustedProxiesFromEnv 读取 NP_TRUSTED_PROXIES（逗号分隔 IP/CIDR）；
+// 默认 nil（不信任任何代理头），防止攻击者伪造 X-Forwarded-For 绕过登录限流。
+func trustedProxiesFromEnv() []string {
+	raw := strings.TrimSpace(os.Getenv("NP_TRUSTED_PROXIES"))
+	if raw == "" {
+		return nil
+	}
+	var out []string
+	for _, p := range strings.Split(raw, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // NewRouter 构建管理端 HTTP 路由（/api/v1）
 // webDir 非空时在该目录下提供 index.html 作为 Web 管理界面（运行目录与项目目录隔离）
 func NewRouter(webDir string) *gin.Engine {
-	r := gin.Default()
+	r := gin.New()
+	r.Use(gin.LoggerWithFormatter(func(p gin.LogFormatterParams) string {
+		return fmt.Sprintf("[GIN] %s | %3d | %13v | %15s | %-7s %q\n",
+			p.TimeStamp.Format("2006/01/02 - 15:04:05"),
+			p.StatusCode,
+			p.Latency,
+			p.ClientIP,
+			p.Method,
+			redactRequestPath(p.Path),
+		)
+	}), gin.Recovery())
+	_ = r.SetTrustedProxies(trustedProxiesFromEnv())
 	v1 := r.Group("/api/v1")
 
 	// 公开：管理员登录（加 IP 速率限制，防暴力破解）

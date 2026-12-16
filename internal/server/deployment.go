@@ -115,6 +115,7 @@ func pushCertToNode(node model.Node, certID uint) {
 	}
 	caPEM, _ := os.ReadFile(base + ".issuer.crt")
 	if _, err := agentPut(node, "/agent/v1/cert", map[string]string{
+		"sub_dir":  certSubDir(cert),
 		"cert_pem": string(certPEM),
 		"key_pem":  string(keyPEM),
 		"ca_pem":   string(caPEM),

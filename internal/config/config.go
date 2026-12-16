@@ -12,6 +12,7 @@ package config
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,6 +45,9 @@ func InitAgent() {
 // loadOrGenerate 优先读环境变量；否则从密钥文件读取，缺失则生成随机 32 字节 hex 并落盘。
 func loadOrGenerate(envKey, dbPath, fileName string) []byte {
 	if v := os.Getenv(envKey); v != "" {
+		if envKey == "NP_MASTER_KEY" && len(v) < 32 {
+			slog.Warn("NP_MASTER_KEY 长度不足 32 字节，建议使用至少 32 字节高熵随机串")
+		}
 		return []byte(v)
 	}
 	dir := "."
@@ -62,7 +66,13 @@ func loadOrGenerate(envKey, dbPath, fileName string) []byte {
 		panic("crypto/rand unavailable: " + err.Error())
 	}
 	s := hex.EncodeToString(buf)
-	_ = os.WriteFile(path, []byte(s), 0600)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		panic("create key dir failed (" + dir + "): " + err.Error())
+	}
+	if err := os.WriteFile(path, []byte(s), 0600); err != nil {
+		// 不能忽略落盘失败：否则服务会在内存中用临时密钥加密数据，重启后彻底无法解密
+		panic("persist key file failed (" + path + "): " + err.Error())
+	}
 	return []byte(s)
 }
 

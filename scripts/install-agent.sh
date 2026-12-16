@@ -80,13 +80,15 @@ fetch_url() {
   return 127
 }
 
-# 按顺序尝试多个 URL，下载并校验 gzip；成功返回 0
+# 按顺序尝试多个 URL，下载并校验 gzip 到指定临时路径；成功返回 0
 try_download() {
+  local dst="$1"
+  shift
   local u
   for u in "$@"; do
     yellow "下载 agent 二进制: $u"
-    rm -f /tmp/$BINARY_NAME.tar.gz
-    if fetch_url "$u" /tmp/$BINARY_NAME.tar.gz && is_gzip /tmp/$BINARY_NAME.tar.gz; then
+    rm -f "$dst"
+    if fetch_url "$u" "$dst" && is_gzip "$dst"; then
       return 0
     fi
     red "  下载失败或文件无效: $u"
@@ -148,19 +150,21 @@ get_agent_binary() {
       "https://github.com/$REPO_OWNER/$REPO_NAME/releases/download/$RELEASE_TAG/$BINARY_NAME-linux-$arch.tar.gz"
     )
   fi
-  if try_download "${urls[@]}"; then
-    if [ -z "$NP_BINARY_URL" ] && ! verify_checksum "${urls[0]}" /tmp/$BINARY_NAME.tar.gz; then
-      rm -f /tmp/$BINARY_NAME.tar.gz
+  local tmp; tmp=$(mktemp -d)
+  local archive="$tmp/$BINARY_NAME.tar.gz"
+  if try_download "$archive" "${urls[@]}"; then
+    if [ -z "$NP_BINARY_URL" ] && ! verify_checksum "${urls[0]}" "$archive"; then
+      rm -rf "$tmp"
       exit 1
     fi
-    if tar -xzf /tmp/$BINARY_NAME.tar.gz -C "$INSTALL_DIR/bin"; then
-      rm -f /tmp/$BINARY_NAME.tar.gz
+    if tar -xzf "$archive" -C "$INSTALL_DIR/bin"; then
+      rm -rf "$tmp"
       green "agent 二进制已下载并解压"
       return
     fi
     red "解压失败，下载文件可能损坏"
-    rm -f /tmp/$BINARY_NAME.tar.gz
   fi
+  rm -rf "$tmp"
   # 3) 回退：本地 go build
   red "下载失败，尝试本地 go build 回退..."
   if command_exists go; then
@@ -191,6 +195,13 @@ prompt_config() {
 }
 
 write_service() {
+  # 将敏感 token 写入 0600 独立环境文件，避免暴露在 systemd unit（0644）或 ps 命令行中
+  local env_file="$INSTALL_DIR/agent.env"
+  umask 077
+  printf 'NP_TOKEN=%s\n' "$NP_TOKEN" > "$env_file"
+  chmod 600 "$env_file"
+  umask 022
+
   cat > /etc/systemd/system/$SERVICE_NAME.service <<EOF
 [Unit]
 Description=NodePilot Agent
@@ -200,8 +211,8 @@ After=network.target
 Type=simple
 User=root
 WorkingDirectory=$INSTALL_DIR
+EnvironmentFile=$env_file
 ExecStart=$INSTALL_DIR/bin/$BINARY_NAME \
-  --token $NP_TOKEN \
   --node-id $NP_NODE_ID \
   --server $NP_SERVER \
   --addr $ADDR \
@@ -241,10 +252,10 @@ install_agent() {
     journalctl -u "$SERVICE_NAME" -n 50 --no-pager 2>/dev/null || true
     exit 1
   fi
-  # 无 systemd 兜底：直接用 nohup 后台启动
+  # 无 systemd 兜底：通过环境变量传 NP_TOKEN，避免出现在命令行参数中
   red "未检测到 systemd，改用 nohup 后台启动 agent（重启机器不会自启）"
-  nohup "$INSTALL_DIR/bin/$BINARY_NAME" \
-    --token "$NP_TOKEN" --node-id "$NP_NODE_ID" --server "$NP_SERVER" \
+  NP_TOKEN="$NP_TOKEN" nohup "$INSTALL_DIR/bin/$BINARY_NAME" \
+    --node-id "$NP_NODE_ID" --server "$NP_SERVER" \
     --addr "$ADDR" --config-dir "$CONFIG_DIR" --cert-dir "$CERT_DIR" --xray "$XRAY_BIN" \
     --heartbeat "$HEARTBEAT" \
     >/var/log/nodepilot-agent.log 2>&1 &

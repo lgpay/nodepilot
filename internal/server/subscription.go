@@ -1,6 +1,7 @@
 package server
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -41,7 +42,7 @@ func CreateSubscription(c *gin.Context) {
 		return
 	}
 	token := auth.GenToken()
-	tokenEnc, err := secret.Encrypt(token)
+	tokenEnc, err := secret.EncryptPrefixed(token)
 	if err != nil {
 		c.JSON(500, gin.H{"error": "internal error"})
 		return
@@ -70,7 +71,7 @@ func ListSubscriptions(c *gin.Context) {
 	}
 	// token 以密文存储，返回给前端前解密为明文（用于拼订阅链接）
 	for i := range groups {
-		if t, err := secret.Decrypt(groups[i].Token); err == nil {
+		if t, err := secret.DecryptPrefixed(groups[i].Token); err == nil {
 			groups[i].Token = t
 		}
 	}
@@ -84,7 +85,7 @@ func GetSubscriptionDetail(c *gin.Context) {
 		c.JSON(404, gin.H{"error": "not found"})
 		return
 	}
-	if t, err := secret.Decrypt(g.Token); err == nil {
+	if t, err := secret.DecryptPrefixed(g.Token); err == nil {
 		g.Token = t
 	}
 	items, err := aggregate(g)
@@ -174,12 +175,12 @@ func findSubscriptionByToken(token string) (model.SubscriptionGroup, bool) {
 		return model.SubscriptionGroup{}, false
 	}
 	for _, g := range groups {
-		// 兼容旧库：能解密则比对明文；解密失败（历史明文 token）直接比对存储值
-		if t, err := secret.Decrypt(g.Token); err == nil {
-			if t == token {
+		// 兼容旧库：能解密则比对明文；解密失败且非密文前缀时按历史明文比对
+		if t, err := secret.DecryptPrefixed(g.Token); err == nil {
+			if subtle.ConstantTimeCompare([]byte(t), []byte(token)) == 1 {
 				return g, true
 			}
-		} else if g.Token == token {
+		} else if !secret.IsEncrypted(g.Token) && subtle.ConstantTimeCompare([]byte(g.Token), []byte(token)) == 1 {
 			return g, true
 		}
 	}

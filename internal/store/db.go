@@ -3,7 +3,9 @@ package store
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"log"
+	"strings"
 	"time"
 
 	"nodepilot/internal/auth"
@@ -51,6 +53,8 @@ func Init(dbPath string) error {
 	migrateNodeTokens()
 	// 旧版明文订阅 token 迁移为 AES 密文（幂等）
 	migrateSubscriptionTokens()
+	// 旧版明文通知渠道配置迁移为 AES 密文（幂等）
+	migrateNotifierConfigs()
 	return nil
 }
 
@@ -135,28 +139,74 @@ func migrateNodeTokens() {
 	}
 }
 
-// migrateSubscriptionTokens 将历史明文订阅 token 迁移为 AES 密文。
-// 兼容 v0.1.0 之前直接存明文的库；能正常解密的视为已加密，跳过。
+// isLegacyHexToken 判断是否为历史明文 hex token（避免密钥不匹配时把密文误当明文二次加密）。
+func isLegacyHexToken(s string) bool {
+	if len(s) != 64 {
+		return false
+	}
+	for _, r := range s {
+		if !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'f')) {
+			return false
+		}
+	}
+	return true
+}
+
+// migrateSubscriptionTokens 将历史明文订阅 token 迁移为带前缀的 AES 密文。
+// 兼容旧库：
+//   - 已带 enc:v1: 前缀：跳过
+//   - 不带前缀但可正常解密：仅补上 enc:v1: 前缀，不重复加密
+//   - 解密失败：仅当确认为 64 位小写 hex 明文 token 时才加密；否则视为密钥不匹配，严禁二次加密破坏数据
 func migrateSubscriptionTokens() {
 	var groups []model.SubscriptionGroup
 	if err := DB.Find(&groups).Error; err != nil {
 		return
 	}
 	for _, g := range groups {
-		if g.Token == "" {
+		if g.Token == "" || secret.IsEncrypted(g.Token) {
 			continue
 		}
-		// 已加密（可解密）则跳过；解密失败说明是历史明文
 		if _, err := secret.Decrypt(g.Token); err == nil {
+			_ = DB.Model(&model.SubscriptionGroup{}).Where("id = ?", g.ID).Update("token", secret.EncryptedPrefix+g.Token).Error
 			continue
 		}
-		enc, err := secret.Encrypt(g.Token)
+		if !isLegacyHexToken(g.Token) {
+			log.Printf("[store] 订阅 #%d token 无法解密且非明文 hex，跳过迁移（请检查 NP_MASTER_KEY 是否一致）", g.ID)
+			continue
+		}
+		enc, err := secret.EncryptPrefixed(g.Token)
 		if err != nil {
 			log.Printf("[store] 订阅 #%d token 加密失败，跳过迁移: %v", g.ID, err)
 			continue
 		}
 		if err := DB.Model(&model.SubscriptionGroup{}).Where("id = ?", g.ID).Update("token", enc).Error; err != nil {
 			log.Printf("[store] 订阅 #%d token 迁移失败: %v", g.ID, err)
+		}
+	}
+}
+
+// migrateNotifierConfigs 将历史明文 JSON 通知渠道配置加密存储（幂等）。
+func migrateNotifierConfigs() {
+	var chs []model.NotificationChannel
+	if err := DB.Find(&chs).Error; err != nil {
+		return
+	}
+	for _, ch := range chs {
+		trimmed := strings.TrimSpace(ch.Config)
+		if trimmed == "" || secret.IsEncrypted(trimmed) {
+			continue
+		}
+		if !json.Valid([]byte(trimmed)) {
+			log.Printf("[store] 通知渠道 #%d config 非明文 JSON 且无加密前缀，跳过迁移", ch.ID)
+			continue
+		}
+		enc, err := secret.EncryptPrefixed(trimmed)
+		if err != nil {
+			log.Printf("[store] 通知渠道 #%d config 加密失败，跳过迁移: %v", ch.ID, err)
+			continue
+		}
+		if err := DB.Model(&model.NotificationChannel{}).Where("id = ?", ch.ID).Update("config", enc).Error; err != nil {
+			log.Printf("[store] 通知渠道 #%d config 迁移失败: %v", ch.ID, err)
 		}
 	}
 }

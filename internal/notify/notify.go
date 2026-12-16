@@ -11,12 +11,14 @@ import (
 	"net"
 	"net/http"
 	"net/smtp"
+	neturl "net/url"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"nodepilot/internal/model"
+	"nodepilot/internal/secret"
 	"nodepilot/internal/store"
 	"nodepilot/internal/taskqueue"
 )
@@ -31,12 +33,20 @@ var notifyQueue = taskqueue.New(128, 2)
 // Stop drains queued notifications during graceful shutdown.
 func Stop() { notifyQueue.Stop() }
 
-// BuildSender 按渠道类型解析 Config JSON，构造对应 Sender
+// BuildSender 按渠道类型解析 Config JSON，构造对应 Sender（透明解密 AES-GCM 密文配置）
 func BuildSender(ch model.NotificationChannel) (Sender, error) {
+	rawCfg := ch.Config
+	if secret.IsEncrypted(rawCfg) {
+		dec, err := secret.DecryptPrefixed(rawCfg)
+		if err != nil {
+			return nil, fmt.Errorf("解密通知渠道配置失败: %w", err)
+		}
+		rawCfg = dec
+	}
 	switch ch.Type {
 	case "email":
 		var c emailConfig
-		if err := json.Unmarshal([]byte(ch.Config), &c); err != nil {
+		if err := json.Unmarshal([]byte(rawCfg), &c); err != nil {
 			return nil, fmt.Errorf("email config 解析失败: %w", err)
 		}
 		if c.SMTPHost == "" || c.From == "" || len(c.To) == 0 {
@@ -48,7 +58,7 @@ func BuildSender(ch model.NotificationChannel) (Sender, error) {
 		return &EmailSender{cfg: c}, nil
 	case "wecom":
 		var c wecomConfig
-		if err := json.Unmarshal([]byte(ch.Config), &c); err != nil {
+		if err := json.Unmarshal([]byte(rawCfg), &c); err != nil {
 			return nil, fmt.Errorf("wecom config 解析失败: %w", err)
 		}
 		if c.CorpID == "" || c.CorpSecret == "" || c.AgentID == 0 {
@@ -57,7 +67,7 @@ func BuildSender(ch model.NotificationChannel) (Sender, error) {
 		return &WeComSender{cfg: c}, nil
 	case "tg":
 		var c tgConfig
-		if err := json.Unmarshal([]byte(ch.Config), &c); err != nil {
+		if err := json.Unmarshal([]byte(rawCfg), &c); err != nil {
 			return nil, fmt.Errorf("tg config 解析失败: %w", err)
 		}
 		if c.BotToken == "" || c.ChatID == "" {
@@ -335,6 +345,25 @@ func (s *TGSender) Send(title, body string) error {
 
 var httpClient = &http.Client{Timeout: 10 * time.Second}
 
+// redactURL 去除 URL 中的敏感查询参数（如 corpsecret / access_token）与 Telegram bot token，
+// 防止错误日志或接口报错把凭据明文泄露。
+func redactURL(raw string) string {
+	u, err := neturl.Parse(raw)
+	if err != nil {
+		return "[invalid-url]"
+	}
+	u.RawQuery = ""
+	u.User = nil
+	if strings.HasPrefix(u.Path, "/bot") {
+		if idx := strings.Index(u.Path[4:], "/"); idx >= 0 {
+			u.Path = "/bot[REDACTED]" + u.Path[4+idx:]
+		} else {
+			u.Path = "/bot[REDACTED]"
+		}
+	}
+	return u.String()
+}
+
 // httpJSON 执行 JSON 请求并将响应解析到 out（out 可带 json tag 的结构体）
 func httpJSON(c *http.Client, method, url string, body interface{}, out interface{}) error {
 	var reqBody []byte
@@ -347,18 +376,18 @@ func httpJSON(c *http.Client, method, url string, body interface{}, out interfac
 	}
 	req, err := http.NewRequest(method, url, bytes.NewReader(reqBody))
 	if err != nil {
-		return err
+		return fmt.Errorf("build request for %s: %w", redactURL(url), err)
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	resp, err := c.Do(req)
 	if err != nil {
-		return err
+		return fmt.Errorf("request %s failed", redactURL(url))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("http %d for %s", resp.StatusCode, url)
+		return fmt.Errorf("http %d for %s", resp.StatusCode, redactURL(url))
 	}
 	if out != nil {
 		return json.NewDecoder(resp.Body).Decode(out)

@@ -9,9 +9,38 @@ import (
 	"encoding/base64"
 	"errors"
 	"io"
+	"strings"
 
 	"nodepilot/internal/config"
 )
+
+// EncryptedPrefix 显式密文前缀，便于区分明文与已加密字段，避免密钥失配时被误判为明文二次加密。
+const EncryptedPrefix = "enc:v1:"
+
+// IsEncrypted 判断字符串是否带有显式密文前缀。
+func IsEncrypted(s string) bool {
+	return strings.HasPrefix(s, EncryptedPrefix)
+}
+
+// EncryptPrefixed 加密明文并附加 EncryptedPrefix。空串原样返回。
+func EncryptPrefixed(plaintext string) (string, error) {
+	if plaintext == "" {
+		return "", nil
+	}
+	ct, err := Encrypt(plaintext)
+	if err != nil {
+		return "", err
+	}
+	return EncryptedPrefix + ct, nil
+}
+
+// DecryptPrefixed 解密带或不带 EncryptedPrefix 的密文。
+func DecryptPrefixed(ciphertext string) (string, error) {
+	if ciphertext == "" {
+		return "", nil
+	}
+	return Decrypt(strings.TrimPrefix(ciphertext, EncryptedPrefix))
+}
 
 // key 取 config.MasterKey（环境变量或持久化密钥文件），不再硬编码 dev 占位串。
 func key() []byte { return config.MasterKey }
