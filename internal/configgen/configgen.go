@@ -127,10 +127,14 @@ func BuildXrayConfig(node model.Node, inbounds []model.Inbound, clientsByInbound
 			settings["ip"] = "0.0.0.0"
 			settings["userLevel"] = 0
 		}
+		xrayProtocol := in.Protocol
+		if xrayProtocol == "ss" {
+			xrayProtocol = "shadowsocks"
+		}
 		ib := map[string]interface{}{
 			"listen":         "0.0.0.0",
 			"port":           in.Port,
-			"protocol":       in.Protocol,
+			"protocol":       xrayProtocol,
 			"settings":       settings,
 			"streamSettings": stream,
 			"tag":            "in-" + strconv.FormatUint(uint64(in.ID), 10),

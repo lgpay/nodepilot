@@ -51,7 +51,36 @@ func scanAlerts() {
 	checkExpiry()
 }
 
-// checkTrafficLimit 累计流量超过限额的客户端预警
+// syncNodesForInbounds 查找受影响入站对应的已启用节点，通过部署队列异步重推配置，
+// 使客户端停用（超流量/过期）真正同步到数据面 xray。
+func syncNodesForInbounds(inboundIDs []uint) {
+	if len(inboundIDs) == 0 {
+		return
+	}
+	var nodeIDs []uint
+	if err := store.DB.Model(&model.Inbound{}).
+		Where("id IN ?", inboundIDs).
+		Distinct("node_id").
+		Pluck("node_id", &nodeIDs).Error; err != nil {
+		log.Printf("[alert] load affected nodes failed: %v", err)
+		return
+	}
+	if len(nodeIDs) == 0 {
+		return
+	}
+	var nodes []model.Node
+	if err := store.DB.Where("id IN ? AND enabled = ?", nodeIDs, true).Find(&nodes).Error; err != nil {
+		log.Printf("[alert] load enabled nodes for sync failed: %v", err)
+		return
+	}
+	for _, n := range nodes {
+		if !enqueueRecoverySync(n) {
+			log.Printf("[alert] sync queue full for node=%d", n.ID)
+		}
+	}
+}
+
+// checkTrafficLimit 累计流量超过限额的客户端：真正停用并触发节点配置同步，再发预警
 func checkTrafficLimit() {
 	type row struct {
 		ClientID uint  `gorm:"column:client_id"`
@@ -70,12 +99,13 @@ func checkTrafficLimit() {
 		cids = append(cids, r.ClientID)
 	}
 	var clients []model.Client
-	store.DB.Where("id IN ? AND traffic_limit_bytes > 0", cids).Find(&clients)
+	store.DB.Where("id IN ? AND enabled = ? AND traffic_limit_bytes > 0", cids, true).Find(&clients)
 	byID := map[uint]model.Client{}
 	for _, c := range clients {
 		byID[c.ID] = c
 	}
 	today := time.Now().UTC().Format("2006-01-02")
+	affectedInbounds := map[uint]bool{}
 	for _, r := range rows {
 		c, ok := byID[r.ClientID]
 		if !ok {
@@ -84,12 +114,24 @@ func checkTrafficLimit() {
 		if r.Total <= c.TrafficLimitBytes {
 			continue
 		}
+		if err := store.DB.Model(&model.Client{}).Where("id = ?", c.ID).Update("enabled", false).Error; err != nil {
+			log.Printf("[alert] disable over-limit client=%d failed: %v", c.ID, err)
+			continue
+		}
+		affectedInbounds[c.InboundID] = true
 		key := fmt.Sprintf("%d:traffic:%s", c.ID, today)
 		if !markAlerted(key) {
 			continue
 		}
 		notify.Dispatch("client_traffic_over", "🟡 客户端流量耗尽", fmt.Sprintf("客户端「%s」已用 %s，达到限额 %s，已停用",
 			clientLabel(c), fmtBytes(r.Total), fmtBytes(c.TrafficLimitBytes)))
+	}
+	if len(affectedInbounds) > 0 {
+		ids := make([]uint, 0, len(affectedInbounds))
+		for id := range affectedInbounds {
+			ids = append(ids, id)
+		}
+		syncNodesForInbounds(ids)
 	}
 }
 
@@ -113,8 +155,12 @@ func checkNodeMonthlyTraffic() {
 		used := agg.Up + agg.Down
 		limit := n.MonthlyTrafficBytes
 		if used >= limit {
-			// 100%：直接停用节点
-			store.DB.Model(&model.Node{}).Where("id = ?", n.ID).Update("enabled", false)
+			// 100%：直接停用节点并标记离线（agent 下次心跳收到 403 后停止 xray）
+			store.DB.Model(&model.Node{}).Where("id = ?", n.ID).Updates(map[string]interface{}{
+				"enabled":      false,
+				"status":       "offline",
+				"connectivity": "offline",
+			})
 			key := fmt.Sprintf("%d:node-monthly-off:%s", n.ID, month)
 			if markAlerted(key) {
 				notify.Dispatch("node_traffic_exhausted", "🔴 节点月流量耗尽", fmt.Sprintf("节点「%s」本月已用 %s 达到限额 %s，已停用",
@@ -133,18 +179,24 @@ func checkNodeMonthlyTraffic() {
 	}
 }
 
-// checkExpiry 客户端到期 / 临近到期预警
+// checkExpiry 客户端到期（真正停用并同步节点）/ 临近到期预警
 func checkExpiry() {
 	var clients []model.Client
-	store.DB.Find(&clients)
+	store.DB.Where("enabled = ?", true).Find(&clients)
 	now := time.Now()
 	soon := now.Add(72 * time.Hour)
 	today := now.UTC().Format("2006-01-02")
+	affectedInbounds := map[uint]bool{}
 	for _, c := range clients {
 		if c.ExpireTime.IsZero() {
 			continue
 		}
 		if c.ExpireTime.Before(now) {
+			if err := store.DB.Model(&model.Client{}).Where("id = ?", c.ID).Update("enabled", false).Error; err != nil {
+				log.Printf("[alert] disable expired client=%d failed: %v", c.ID, err)
+				continue
+			}
+			affectedInbounds[c.InboundID] = true
 			key := fmt.Sprintf("%d:expired:%s", c.ID, today)
 			if !markAlerted(key) {
 				continue
@@ -160,6 +212,13 @@ func checkExpiry() {
 			notify.Dispatch("client_expiring", "⏰ 客户端到期提醒", fmt.Sprintf("客户端「%s」将于 %s 到期（剩约 %d 天）",
 				clientLabel(c), c.ExpireTime.Format("2006-01-02 15:04"), days))
 		}
+	}
+	if len(affectedInbounds) > 0 {
+		ids := make([]uint, 0, len(affectedInbounds))
+		for id := range affectedInbounds {
+			ids = append(ids, id)
+		}
+		syncNodesForInbounds(ids)
 	}
 }
 

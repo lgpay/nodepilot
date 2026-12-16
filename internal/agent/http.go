@@ -108,6 +108,9 @@ func PutCert(c *gin.Context) {
 	c.JSON(200, gin.H{"ok": true, "paths": CertPaths()})
 }
 
+// configMu 串行化 PutConfig，避免并发下发竞争同一配置路径
+var configMu sync.Mutex
+
 // PutConfig 接收管理端下发的 xray 配置：写盘 + 重启 xray
 func PutConfig(c *gin.Context) {
 	var body struct {
@@ -118,22 +121,39 @@ func PutConfig(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "invalid request body"})
 		return
 	}
+	configMu.Lock()
+	defer configMu.Unlock()
+
 	if err := os.MkdirAll(cfg.ConfigDir, 0755); err != nil {
 		log.Printf("[agent] mkdir config dir failed: %v", err)
 		c.JSON(500, gin.H{"error": "failed to prepare config dir"})
 		return
 	}
 	path := filepath.Join(cfg.ConfigDir, "config.json")
-	// 先写临时文件并校验，通过后才落正式路径，避免坏配置留在磁盘并在重启后拉起。
+	// 先写独立临时文件并校验，通过后才原子替换正式路径，避免坏配置留在磁盘或并发互相覆盖。
 	// 注意：临时文件必须以 .json 结尾——xray 按文件扩展名识别配置格式，
-	// 若用 .tmp 后缀，xray run -test 会报 "Failed to get format" 导致校验永远失败、
-	// 配置永远无法下发（见节点自愈/端口变更全部失效的问题）。
-	tmpPath := filepath.Join(cfg.ConfigDir, "config.tmp.json")
-	if err := os.WriteFile(tmpPath, body.XrayConfig, 0644); err != nil {
+	// 若用 .tmp 后缀，xray run -test 会报 "Failed to get format" 导致校验永远失败。
+	tmpFile, err := os.CreateTemp(cfg.ConfigDir, "config-*.tmp.json")
+	if err != nil {
+		log.Printf("[agent] create temp config failed: %v", err)
+		c.JSON(500, gin.H{"error": "failed to write config"})
+		return
+	}
+	tmpPath := tmpFile.Name()
+	if _, err := tmpFile.Write(body.XrayConfig); err != nil {
+		_ = tmpFile.Close()
+		_ = os.Remove(tmpPath)
 		log.Printf("[agent] write temp config failed: %v", err)
 		c.JSON(500, gin.H{"error": "failed to write config"})
 		return
 	}
+	if err := tmpFile.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		log.Printf("[agent] close temp config failed: %v", err)
+		c.JSON(500, gin.H{"error": "failed to write config"})
+		return
+	}
+	_ = os.Chmod(tmpPath, 0644)
 	if err := Validate(tmpPath); err != nil {
 		_ = os.Remove(tmpPath)
 		log.Printf("[agent] config validation failed: %v", err)
@@ -159,7 +179,7 @@ func GetStatus(c *gin.Context) {
 	c.JSON(200, gin.H{
 		"agent_version": version,
 		"xray_running":  IsXrayRunning(),
-		"config_path":   configPath,
+		"config_path":   GetConfigPath(),
 	})
 }
 
@@ -212,11 +232,18 @@ func postHeartbeat() {
 		return
 	}
 	defer resp.Body.Close()
+	// 控制面返回 403 说明节点已被停用或到期：立即停止 xray 并挂起看护，避免继续放行流量
+	if resp.StatusCode == http.StatusForbidden {
+		log.Printf("[agent] node disabled or expired by control plane (HTTP 403), stopping xray")
+		Suspend()
+		return
+	}
 	// 控制面在响应中返回期望的心跳间隔，动态调整本地定时（无需重启）
 	var r struct {
 		HeartbeatInterval int `json:"heartbeat_interval"`
 	}
 	if resp.StatusCode == 200 {
+		Resume()
 		if dec := json.NewDecoder(resp.Body); dec.Decode(&r) == nil && r.HeartbeatInterval >= 5 && r.HeartbeatInterval <= 86400 {
 			if r.HeartbeatInterval != getHeartbeatInterval() {
 				log.Printf("[agent] heartbeat interval adjusted to %ds by control plane", r.HeartbeatInterval)

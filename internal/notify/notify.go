@@ -105,6 +105,7 @@ func Dispatch(event, title, body string) {
 		return
 	}
 	for _, ch := range channels {
+		ch := ch
 		if !ch.Subscribes(event) {
 			continue
 		}

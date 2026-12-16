@@ -144,3 +144,21 @@ func TestNormalizeRealityRejectsUnknownSecurity(t *testing.T) {
 		t.Fatal("unknown security should be rejected")
 	}
 }
+
+func TestBuildXrayConfigShadowsocksProtocol(t *testing.T) {
+	in := model.Inbound{ID: 1, Protocol: "ss", Port: 10005, Transport: "tcp", Enabled: true}
+	s, err := BuildXrayConfig(model.Node{ID: 1}, []model.Inbound{in}, map[uint][]model.Client{
+		1: {{UUID: "33333333-3333-4333-8333-333333333333", Enabled: true}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg map[string]interface{}
+	if err := json.Unmarshal([]byte(s), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	ib := cfg["inbounds"].([]interface{})[0].(map[string]interface{})
+	if ib["protocol"] != "shadowsocks" {
+		t.Fatalf("expected xray protocol 'shadowsocks', got %v", ib["protocol"])
+	}
+}

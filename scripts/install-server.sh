@@ -27,6 +27,7 @@ RELEASE_TAG="v1.2.5"
 LEGO_VERSION="${NP_LEGO_VERSION:-v5.3.1}"
 INSTALL_DIR="${NP_INSTALL_DIR:-/opt/nodepilot}"
 WEB_DIR="${NP_WEB_DIR:-$INSTALL_DIR/web}"
+RULES_DIR="${NP_RULES_DIR:-$INSTALL_DIR/rules}"
 DATA_DIR="$INSTALL_DIR/data"
 LOG_DIR="$INSTALL_DIR/logs"
 ADDR="${NP_ADDR:-:8080}"
@@ -68,15 +69,17 @@ detect_arch() {
 
 # ---------- 步骤 ----------
 get_server_binary() {
-  mkdir -p "$INSTALL_DIR/bin" "$WEB_DIR" "$DATA_DIR" "$LOG_DIR"
+  mkdir -p "$INSTALL_DIR/bin" "$WEB_DIR" "$RULES_DIR" "$DATA_DIR" "$LOG_DIR"
   # 1) 本地已有（从项目目录运行脚本时）
   if [ -x "./bin/server" ] && [ -d "./web" ]; then
     green "使用本地 ./bin/server 与 ./web"
     cp ./bin/server "$INSTALL_DIR/bin/$BINARY_NAME"
+    chmod +x "$INSTALL_DIR/bin/$BINARY_NAME"
     cp -r ./web/* "$WEB_DIR/"
+    [ -d "./rules" ] && cp -r ./rules/* "$RULES_DIR/" 2>/dev/null || true
     return
   fi
-  # 2) 下载 tar 包（内含 bin/ 与 web/）
+  # 2) 下载 tar 包（内含 bin/server + web/ + rules/）
   local url="${NP_BINARY_URL:-}"
   if [ -z "$url" ]; then
     local arch; arch=$(detect_arch)
@@ -92,6 +95,11 @@ get_server_binary() {
     red "管理端下载校验失败"
   elif tar -xzf "$tmp/srv.tgz" -C "$INSTALL_DIR"; then
     rm -rf "$tmp"
+    # Release 包内二进制名为 bin/server，统一规范为 $INSTALL_DIR/bin/$BINARY_NAME
+    if [ -f "$INSTALL_DIR/bin/server" ]; then
+      mv -f "$INSTALL_DIR/bin/server" "$INSTALL_DIR/bin/$BINARY_NAME"
+    fi
+    chmod +x "$INSTALL_DIR/bin/$BINARY_NAME"
     green "管理端二进制已下载并解压到 $INSTALL_DIR"
     return
   else
@@ -109,6 +117,7 @@ get_server_binary() {
       red "go build 失败"; exit 1
     }
     cp -r ./web/* "$WEB_DIR/" 2>/dev/null || true
+    [ -d "./rules" ] && cp -r ./rules/* "$RULES_DIR/" 2>/dev/null || true
     green "管理端已通过 go build 生成"
   else
     red "下载失败且未安装 Go，无法继续。请设置 NP_BINARY_URL 指向可用的 server 二进制包。"; exit 1
@@ -157,7 +166,7 @@ After=network.target
 Type=simple
 User=root
 WorkingDirectory=$DATA_DIR
-ExecStart=$INSTALL_DIR/bin/$BINARY_NAME --web-dir $WEB_DIR --db $DB_NAME --addr $ADDR >> $LOG_DIR/server.log 2>&1
+ExecStart=/bin/sh -c 'exec "$1" --web-dir "$2" --rules-dir "$3" --db "$4" --addr "$5" >> "$6" 2>&1' -- $INSTALL_DIR/bin/$BINARY_NAME $WEB_DIR $RULES_DIR $DB_NAME $ADDR $LOG_DIR/server.log
 Restart=on-failure
 RestartSec=3
 

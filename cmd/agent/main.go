@@ -84,4 +84,5 @@ func main() {
 		log.Printf("[agent] graceful shutdown failed: %v", err)
 	}
 	agent.StopBackgroundWorkers()
+	agent.Stop()
 }
