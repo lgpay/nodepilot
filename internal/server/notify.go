@@ -18,7 +18,11 @@ import (
 
 const notifierSecretMask = "******"
 
-var notifierSecretFields = []string{"smtp_pass", "corpsecret", "bot_token"}
+var notifierSecretFields = []string{"smtp_pass", "corpsecret", "app_secret", "bot_token"}
+
+func isValidNotifierType(t string) bool {
+	return t == "email" || t == "wecom" || t == "feishu" || t == "tg"
+}
 
 // decryptNotifierConfig 透明解密存储的通知渠道配置（兼容历史明文 JSON）。
 func decryptNotifierConfig(stored string) (string, error) {
@@ -122,8 +126,8 @@ func CreateNotifier(c *gin.Context) {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
-	if body.Type != "email" && body.Type != "wecom" && body.Type != "tg" {
-		c.JSON(400, gin.H{"error": "type 必须为 email / wecom / tg"})
+	if !isValidNotifierType(body.Type) {
+		c.JSON(400, gin.H{"error": "type 必须为 email / wecom / feishu / tg"})
 		return
 	}
 	ev, err := validateNotifyEvents(body.Events)
@@ -195,8 +199,8 @@ func UpdateNotifier(c *gin.Context) {
 		updates["config"] = encCfg
 	}
 	if body.Type != nil {
-		if *body.Type != "email" && *body.Type != "wecom" && *body.Type != "tg" {
-			c.JSON(400, gin.H{"error": "type 必须为 email / wecom / tg"})
+		if !isValidNotifierType(*body.Type) {
+			c.JSON(400, gin.H{"error": "type 必须为 email / wecom / feishu / tg"})
 			return
 		}
 		updates["type"] = *body.Type

@@ -1,4 +1,4 @@
-// Package notify 预警通知：邮件(SMTP) / 企业微信自建应用 / Telegram Bot 三种渠道，
+// Package notify 预警通知：邮件(SMTP) / 企业微信自建应用 / 飞书自建应用 / Telegram Bot 四种渠道，
 // 统一通过 Dispatch(title, body) 扇出到所有已启用渠道。无外部依赖（stdlib 实现）。
 package notify
 
@@ -65,6 +65,21 @@ func BuildSender(ch model.NotificationChannel) (Sender, error) {
 			return nil, fmt.Errorf("wecom 配置缺字段(corpid/corpsecret/agentid)")
 		}
 		return &WeComSender{cfg: c}, nil
+	case "feishu":
+		var c feishuConfig
+		if err := json.Unmarshal([]byte(rawCfg), &c); err != nil {
+			return nil, fmt.Errorf("feishu config 解析失败: %w", err)
+		}
+		if c.AppID == "" || c.AppSecret == "" || c.ReceiveID == "" {
+			return nil, fmt.Errorf("feishu 配置缺字段(app_id/app_secret/receive_id)")
+		}
+		if c.ReceiveIDType == "" {
+			c.ReceiveIDType = "chat_id"
+		}
+		if !isValidFeishuReceiveIDType(c.ReceiveIDType) {
+			return nil, fmt.Errorf("feishu receive_id_type 不合法: %s", c.ReceiveIDType)
+		}
+		return &FeishuSender{cfg: c}, nil
 	case "tg":
 		var c tgConfig
 		if err := json.Unmarshal([]byte(rawCfg), &c); err != nil {
@@ -313,6 +328,107 @@ func (s *WeComSender) Send(title, body string) error {
 	return nil
 }
 
+// ---- 飞书自建应用 ----
+
+type feishuConfig struct {
+	AppID         string `json:"app_id"`
+	AppSecret     string `json:"app_secret"`
+	ReceiveIDType string `json:"receive_id_type"` // chat_id | open_id | user_id | union_id | email
+	ReceiveID     string `json:"receive_id"`
+}
+
+func isValidFeishuReceiveIDType(t string) bool {
+	switch t {
+	case "chat_id", "open_id", "user_id", "union_id", "email":
+		return true
+	default:
+		return false
+	}
+}
+
+// FeishuSender 飞书自建应用消息：先取 tenant_access_token（内存缓存），再调 im/v1/messages 发送。
+type FeishuSender struct{ cfg feishuConfig }
+
+var (
+	feishuBaseURL    = "https://open.feishu.cn"
+	feishuTokenCache = map[string]wecomTokenEntry{}
+	feishuTokenMu    sync.Mutex
+)
+
+func (s *FeishuSender) cacheKey() string {
+	return s.cfg.AppID + ":" + s.cfg.AppSecret
+}
+
+func (s *FeishuSender) getTenantToken() (string, error) {
+	key := s.cacheKey()
+	feishuTokenMu.Lock()
+	defer feishuTokenMu.Unlock()
+	if e, ok := feishuTokenCache[key]; ok && e.token != "" && time.Now().Before(e.expire) {
+		return e.token, nil
+	}
+	u := strings.TrimRight(feishuBaseURL, "/") + "/open-apis/auth/v3/tenant_access_token/internal"
+	payload := map[string]string{
+		"app_id":     s.cfg.AppID,
+		"app_secret": s.cfg.AppSecret,
+	}
+	var resp struct {
+		Code              int    `json:"code"`
+		Msg               string `json:"msg"`
+		TenantAccessToken string `json:"tenant_access_token"`
+		Expire            int    `json:"expire"`
+	}
+	if err := httpJSON(httpClient, http.MethodPost, u, payload, &resp); err != nil {
+		return "", err
+	}
+	if resp.Code != 0 || resp.TenantAccessToken == "" {
+		return "", fmt.Errorf("feishu get tenant_access_token code=%d %s", resp.Code, resp.Msg)
+	}
+	exp := resp.Expire
+	if exp <= 200 {
+		exp = 7200
+	}
+	feishuTokenCache[key] = wecomTokenEntry{
+		token:  resp.TenantAccessToken,
+		expire: time.Now().Add(time.Duration(exp-200) * time.Second),
+	}
+	return resp.TenantAccessToken, nil
+}
+
+func (s *FeishuSender) Send(title, body string) error {
+	token, err := s.getTenantToken()
+	if err != nil {
+		return err
+	}
+	contentBytes, err := json.Marshal(map[string]string{"text": title + "\n" + body})
+	if err != nil {
+		return err
+	}
+	idType := s.cfg.ReceiveIDType
+	if idType == "" {
+		idType = "chat_id"
+	}
+	u := fmt.Sprintf("%s/open-apis/im/v1/messages?receive_id_type=%s",
+		strings.TrimRight(feishuBaseURL, "/"), neturl.QueryEscape(idType))
+	payload := map[string]string{
+		"receive_id": s.cfg.ReceiveID,
+		"msg_type":   "text",
+		"content":    string(contentBytes),
+	}
+	var resp struct {
+		Code int    `json:"code"`
+		Msg  string `json:"msg"`
+	}
+	if err := httpJSONWithHeaders(httpClient, http.MethodPost, u, map[string]string{
+		"Authorization": "Bearer " + token,
+	}, payload, &resp); err != nil {
+		return err
+	}
+	if resp.Code != 0 {
+		return fmt.Errorf("feishu send code=%d %s", resp.Code, resp.Msg)
+	}
+	return nil
+}
+
 // ---- Telegram Bot ----
 
 type tgConfig struct {
@@ -377,6 +493,10 @@ func redactURL(raw string) string {
 
 // httpJSON 执行 JSON 请求并将响应解析到 out（out 可带 json tag 的结构体）
 func httpJSON(c *http.Client, method, url string, body interface{}, out interface{}) error {
+	return httpJSONWithHeaders(c, method, url, nil, body, out)
+}
+
+func httpJSONWithHeaders(c *http.Client, method, url string, headers map[string]string, body interface{}, out interface{}) error {
 	var reqBody []byte
 	if body != nil {
 		b, err := json.Marshal(body)
@@ -390,7 +510,10 @@ func httpJSON(c *http.Client, method, url string, body interface{}, out interfac
 		return fmt.Errorf("build request for %s: %w", redactURL(url), err)
 	}
 	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Content-Type", "application/json; charset=utf-8")
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
 	}
 	resp, err := c.Do(req)
 	if err != nil {

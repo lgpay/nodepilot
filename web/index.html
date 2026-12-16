@@ -2134,7 +2134,7 @@ async function delCert(id) {
 // ---- 通知渠道 ----
 // 渠道类型中文名（tg 保持英文）
 function notifTypeLabel(t) {
-  const m = { email: '邮件', wecom: '企业微信', tg: 'Telegram' };
+  const m = { email: '邮件', wecom: '企业微信', feishu: '飞书', tg: 'Telegram' };
   return m[t] || t;
 }
 // 可订阅的通知事件（与后端 notify.NotifyEvents 一一对应）
@@ -2159,7 +2159,7 @@ function notifierEventsLabel(raw) {
 function renderNotifierHub() {
   const rows = notifData.map(n=>'<tr data-search-row><td><b>'+esc(n.name)+'</b></td><td><span class="badge blue">'+esc(notifTypeLabel(n.type))+'</span></td><td>'+(n.enabled?'<span class="pill ok">已启用</span>':'<span class="pill neutral">已停用</span>')+'</td><td>'+esc(notifierEventsLabel(n.events))+'</td><td><button class="secondary small" onclick="selectNotifier('+n.id+')">编辑</button> <button class="secondary small" onclick="withBusy(this,()=>testNotifier('+n.id+'))">发送测试</button></td></tr>').join('');
   document.getElementById('main').innerHTML=pageHead('系统 / 通知','预警通知','配置告警渠道并选择需要接收的系统事件。','<button class="small" onclick="showCreateNotifier()">新建渠道</button>')+
-    '<div class="telemetry-grid compact">'+telemetry('全部渠道',notifData.length,'已配置渠道','')+telemetry('已启用',notifData.filter(n=>n.enabled).length,'可接收事件','green')+telemetry('即时通讯',notifData.filter(n=>n.type!=='email').length,'企业微信 / Telegram','')+'</div>'+
+    '<div class="telemetry-grid compact">'+telemetry('全部渠道',notifData.length,'已配置渠道','')+telemetry('已启用',notifData.filter(n=>n.enabled).length,'可接收事件','green')+telemetry('即时通讯',notifData.filter(n=>n.type!=='email').length,'企业微信 / 飞书 / Telegram','')+'</div>'+
     '<div class="card"><h2>通知渠道</h2>'+listToolbar('notifiers-list','搜索名称、类型、状态或事件…',notifData.length)+'<div class="tblwrap"><table class="tbl"><thead><tr><th>名称</th><th>类型</th><th>状态</th><th>订阅事件</th><th>操作</th></tr></thead><tbody data-list="notifiers-list">'+(rows||'<tr><td colspan="5"><div class="empty compact">暂无通知渠道</div></td></tr>')+'</tbody></table><div class="filtered-empty" data-filter-empty="notifiers-list">没有匹配的通知渠道</div></div></div>';
   restoreListFilter('notifiers-list');
 }
@@ -2217,6 +2217,19 @@ function notifConfigFields(type, cfg) {
       '<label>接收人 touser（@all 或 UserID）</label><input id="n_touser" value="' + esc(cfg.touser || '@all') + '">' +
       '<label>部门 toparty（可选）</label><input id="n_toparty" value="' + esc(cfg.toparty || '') + '">' +
       '<label>标签 totag（可选）</label><input id="n_totag" value="' + esc(cfg.totag || '') + '">';
+  } else if (type === 'feishu') {
+    const idType = cfg.receive_id_type || 'chat_id';
+    const idOpts = [
+      ['chat_id', 'chat_id（群聊 ID）'],
+      ['open_id', 'open_id（用户 OpenID）'],
+      ['user_id', 'user_id（用户 UserID）'],
+      ['union_id', 'union_id（用户 UnionID）'],
+      ['email', 'email（用户邮箱）'],
+    ].map(([v, l]) => '<option value="' + v + '" ' + (idType === v ? 'selected' : '') + '>' + l + '</option>').join('');
+    return '<label>App ID</label><input id="n_fs_appid" value="' + esc(cfg.app_id || '') + '" placeholder="cli_xxx">' +
+      '<label>App Secret</label><input id="n_fs_secret" type="password" value="' + esc(cfg.app_secret || '') + '">' +
+      '<label>接收者类型 receive_id_type</label><select id="n_fs_idtype">' + idOpts + '</select>' +
+      '<label>接收者 ID receive_id</label><input id="n_fs_recvid" value="' + esc(cfg.receive_id || '') + '" placeholder="如 oc_xxx（群聊）或 ou_xxx（用户）">';
   } else if (type === 'tg') {
     return '<label>Bot Token</label><input id="n_bot" type="password" value="' + esc(cfg.bot_token || '') + '">' +
       '<label>Chat ID</label><input id="n_chat" value="' + esc(cfg.chat_id || '') + '">';
@@ -2229,6 +2242,8 @@ function notifCollectConfig(type) {
     return JSON.stringify({ smtp_host: val('n_host'), smtp_port: parseInt(val('n_port') || '465', 10), smtp_user: val('n_user'), smtp_pass: val('n_pass'), from: val('n_from'), to });
   } else if (type === 'wecom') {
     return JSON.stringify({ corpid: val('n_corpid'), corpsecret: val('n_secret'), agentid: parseInt(val('n_agentid') || '0', 10), touser: val('n_touser'), toparty: val('n_toparty'), totag: val('n_totag') });
+  } else if (type === 'feishu') {
+    return JSON.stringify({ app_id: val('n_fs_appid'), app_secret: val('n_fs_secret'), receive_id_type: val('n_fs_idtype') || 'chat_id', receive_id: val('n_fs_recvid') });
   } else if (type === 'tg') {
     return JSON.stringify({ bot_token: val('n_bot'), chat_id: val('n_chat') });
   }
@@ -2269,7 +2284,7 @@ async function saveSettings() {
   if(d){settingsData={agent_heartbeat_interval:hb};showToast('全局心跳间隔已保存','ok');}
 }
 function notifTypeOptions(cur) {
-  const ts = [['email', '邮件 (SMTP)'], ['wecom', '企业微信 (自建应用)'], ['tg', 'Telegram Bot']];
+  const ts = [['email', '邮件 (SMTP)'], ['wecom', '企业微信 (自建应用)'], ['feishu', '飞书 (自建应用)'], ['tg', 'Telegram Bot']];
   return ts.map(([v, t]) => '<option value="' + v + '" ' + (cur === v ? 'selected' : '') + '>' + t + '</option>').join('');
 }
 function onNotifTypeChange() { currentNotifType = val('n_type'); document.getElementById('n_cfg_fields').innerHTML = notifConfigFields(currentNotifType, {}); }

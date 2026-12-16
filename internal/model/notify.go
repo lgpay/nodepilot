@@ -11,7 +11,7 @@ import (
 // Events 为该渠道订阅的通知事件 key（JSON 数组字符串），空 = 订阅全部。
 type NotificationChannel struct {
 	ID      uint      `gorm:"primaryKey" json:"id"`
-	Type    string    `gorm:"size:16;index" json:"type"` // email | wecom | tg
+	Type    string    `gorm:"size:16;index" json:"type"` // email | wecom | feishu | tg
 	Name    string    `gorm:"size:64" json:"name"`       // 展示名
 	Enabled bool      `gorm:"default:true" json:"enabled"`
 	Config  string    `gorm:"type:text" json:"config"` // 渠道专属 JSON
