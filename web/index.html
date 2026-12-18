@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NodePilot 控制台</title>
+<title>NodePilot — Control Plane</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="alternate icon" href="/favicon.ico">
 <style>
   :root {
-    --bg: #f4f6fa; --card: #ffffff; --surface-2: #f8fafc; --border: #e2e8f0;
-    --text: #141c2b; --muted: #64748b;
-    --primary: #1664ad; --primary-strong: #12528f; --primary-soft: rgba(22,100,173,.1);
-    --on-primary: #ffffff;
-    --danger: #c82333; --danger-strong: #a71d2a; --danger-soft: rgba(200,35,51,.1);
-    --ok: #14764c; --ok-soft: rgba(20,118,76,.12);
-    --warn: #9a6700; --warn-soft: rgba(154,103,0,.12);
-    --header-bg: #ffffff; --header-fg: #141c2b; --header-accent: #1664ad;
-    --sidebar-bg: #ffffff; --sidebar-fg: #475569; --sidebar-hover: #f1f5f9; --sidebar-act: rgba(22,100,173,.1);
-    --input-bg: #ffffff; --input-border: #cbd5e1; --input-dis: #f1f5f9;
-    --code-bg: #0f172a; --code-fg: #7ee787;
-    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 12px rgba(15,23,42,.03);
-    --shadow-lg: 0 20px 50px rgba(15,23,42,.22);
-    --radius: 12px; --radius-sm: 8px; --radius-pill: 999px;
-    --maxw: 1480px;
+    --bg: #090b10; --card: #10141e; --surface-2: #161c2a;
+    --border: rgba(255,255,255,.08); --border-strong: rgba(255,255,255,.15);
+    --text: #eef2f8; --muted: #8a96aa;
+    --primary: #38bdf8; --primary-strong: #7dd3fc; --primary-soft: rgba(56,189,248,.13);
+    --on-primary: #06131c;
+    --danger: #f87171; --danger-strong: #fca5a5; --danger-soft: rgba(248,113,113,.13);
+    --ok: #34d399; --ok-soft: rgba(52,211,153,.13);
+    --warn: #fbbf24; --warn-soft: rgba(251,191,36,.13);
+    --sidebar-bg: #0c0f17; --sidebar-fg: #9aa6ba; --sidebar-hover: rgba(255,255,255,.05); --sidebar-act: rgba(56,189,248,.13);
+    --input-bg: #0b0e15; --input-border: rgba(255,255,255,.12); --input-dis: rgba(255,255,255,.04);
+    --code-bg: #07090e; --code-fg: #6ee7b7;
+    --shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.22);
+    --shadow-lg: 0 24px 64px rgba(0,0,0,.55);
+    --radius: 14px; --radius-sm: 9px; --radius-pill: 999px;
+    --maxw: 1400px;
   }
 
   * { box-sizing: border-box; }
@@ -31,141 +31,155 @@
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     margin: 0; background: var(--bg); color: var(--text);
     height: 100vh; display: flex; flex-direction: column;
-    font-size: 14px; line-height: 1.6;
+    font-size: 13.5px; line-height: 1.55;
     -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
   a { color: var(--primary); text-decoration: none; }
   a:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
 
-  /* ---- Header ---- */
-  header {
-    background: var(--header-bg); color: var(--header-fg);
-    padding: 0 22px; height: 60px; flex: 0 0 auto;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    border-bottom: 1px solid var(--border); z-index: 20;
+  /* ---- Mobile-only topbar (hidden on desktop) ---- */
+  .mobile-bar {
+    display: none; height: 54px; padding: 0 14px; flex: 0 0 auto;
+    background: var(--sidebar-bg); border-bottom: 1px solid var(--border);
+    align-items: center; justify-content: space-between; gap: 10px; z-index: 30;
   }
-  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .brand-home {
-    display: inline-flex; align-items: center; gap: 10px;
-    color: inherit; text-decoration: none; border-radius: var(--radius-sm);
-  }
-  .brand-home:hover { text-decoration: none; color: var(--primary); }
-  .brand .logo { width: 28px; height: 28px; border-radius: 7px; display: block; object-fit: contain; }
-  header h1 { font-size: 15.5px; margin: 0; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
-  .ops-strip {
-    display: flex; align-items: center; gap: 10px; margin-left: 8px;
-    font-size: 12.5px; color: var(--muted);
-  }
-  .ops-chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 10px; border-radius: var(--radius-pill);
-    background: var(--bg); border: 1px solid var(--border);
-    font-variant-numeric: tabular-nums; white-space: nowrap;
-  }
-  .ops-chip b { color: var(--text); font-weight: 600; }
-  .ops-chip .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
-  .ops-chip.clickable { cursor: pointer; transition: border-color .15s, background .15s; }
-  .ops-chip.clickable:hover { border-color: var(--primary); background: var(--primary-soft); }
-  header .right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-  .user-chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 10px; border-radius: var(--radius-pill);
-    background: var(--bg); border: 1px solid var(--border);
-    font-size: 12.5px; color: var(--muted);
-  }
-  .user-chip b { color: var(--text); font-weight: 600; }
+  .mobile-bar .brand-home { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 700; font-size: 15px; }
+  .mobile-bar .logo { width: 24px; height: 24px; border-radius: 6px; }
   .burger {
-    display: none; background: transparent; color: var(--header-fg);
-    border: 1px solid var(--border); border-radius: var(--radius-sm);
-    font-size: 18px; cursor: pointer; width: 36px; height: 36px;
-    padding: 0; margin: 0; min-height: 0; align-items: center; justify-content: center;
+    background: transparent; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; width: 34px; height: 34px; padding: 0; margin: 0; min-height: 0;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
   }
-  .account-toggle { display: none; margin: 0; }
 
-  /* ---- Shell ---- */
-  #app { flex: 1 1 auto; display: flex; min-height: 0; }
+  /* ---- App Shell: Left Rail + Full-Height Canvas ---- */
+  #app { flex: 1 1 auto; display: flex; min-height: 0; position: relative; }
   .sidebar {
-    width: 244px; flex: 0 0 auto;
+    width: 256px; flex: 0 0 auto;
     background: var(--sidebar-bg); color: var(--sidebar-fg);
-    overflow-y: auto; padding: 16px 12px 24px;
     border-right: 1px solid var(--border);
     display: flex; flex-direction: column;
+    overflow: hidden;
   }
-  .main {
-    flex: 1 1 auto; min-width: 0; overflow-y: auto;
-    padding: 28px 34px 56px;
+  .sb-top { padding: 18px 14px 12px; flex: 0 0 auto; }
+  .sb-brand {
+    display: flex; align-items: center; gap: 10px; padding: 4px 6px 14px;
+    color: var(--text); text-decoration: none;
   }
-  .main > * { max-width: var(--maxw); margin-left: auto; margin-right: auto; }
-
-  /* ---- Sidebar Nav ---- */
+  .sb-brand:hover { text-decoration: none; }
+  .sb-brand img { width: 28px; height: 28px; border-radius: 8px; }
+  .sb-brand-name { font-weight: 750; font-size: 15px; letter-spacing: -.02em; }
+  .sb-brand-ver {
+    margin-left: auto; font-size: 11px; padding: 2px 7px; border-radius: var(--radius-pill);
+    background: var(--primary-soft); color: var(--primary); font-weight: 600;
+  }
+  .cmd-trigger {
+    width: 100%; margin: 0; padding: 8px 11px; min-height: 36px;
+    background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 9px; font-size: 12.5px; font-weight: 500;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer; transition: border-color .15s, color .15s;
+  }
+  .cmd-trigger:hover { background: var(--bg); border-color: var(--primary); color: var(--text); }
+  .cmd-kbd {
+    font-size: 11px; padding: 1px 6px; border-radius: 5px;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    font-family: ui-monospace, monospace;
+  }
+  .sb-scroll { flex: 1 1 auto; overflow-y: auto; padding: 4px 12px 12px; }
   .sb-head {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 11px; color: var(--muted); margin: 18px 10px 6px;
-    text-transform: uppercase; letter-spacing: .06em; font-weight: 700;
+    font-size: 11px; color: var(--muted); margin: 16px 8px 6px;
+    text-transform: uppercase; letter-spacing: .07em; font-weight: 700; opacity: .75;
   }
-  .sb-head:first-child { margin-top: 2px; }
+  .sb-head:first-child { margin-top: 4px; }
   .ti {
     display: flex; align-items: center; gap: 10px;
-    min-height: 40px; padding: 8px 11px; margin: 2px 0;
-    border-radius: var(--radius-sm); cursor: pointer;
+    min-height: 36px; padding: 7px 10px; margin: 2px 0;
+    border-radius: 9px; cursor: pointer;
     font-size: 13.5px; font-weight: 500; color: var(--sidebar-fg);
-    transition: background .14s, color .14s; user-select: none;
+    transition: background .12s, color .12s; user-select: none;
   }
   .ti:hover { background: var(--sidebar-hover); color: var(--text); }
   .ti.active { background: var(--sidebar-act); color: var(--primary); font-weight: 600; }
-  .ti .nav-ic {
-    width: 18px; height: 18px; flex: 0 0 auto;
-    display: inline-flex; align-items: center; justify-content: center;
-    color: var(--muted); transition: color .14s;
-  }
-  .ti:hover .nav-ic { color: var(--text); }
-  .ti.active .nav-ic { color: var(--primary); }
+  .ti .nav-ic { width: 17px; height: 17px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; opacity: .82; }
+  .ti.active .nav-ic { opacity: 1; color: var(--primary); }
   .ti .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
   .nav-count {
     padding: 1px 7px; border-radius: var(--radius-pill);
     background: var(--bg); color: var(--muted);
-    font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+    font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
   }
   .ti.active .nav-count { background: var(--card); color: var(--primary); }
-  .sb-nodes {
-    margin: 2px 0 6px 14px; padding-left: 10px;
-    border-left: 1px solid var(--border);
+  .sb-toggle {
+    background: transparent; border: 0; color: var(--muted); cursor: pointer;
+    padding: 2px 4px; margin: 0; min-height: 0; font-size: 11px; border-radius: 4px;
   }
+  .sb-toggle:hover { background: var(--sidebar-hover); color: var(--text); }
+  .sb-nodes { margin: 2px 0 6px 14px; padding-left: 10px; border-left: 1px solid var(--border); }
   .sb-node-item {
     display: flex; align-items: center; gap: 8px;
-    padding: 6px 8px; margin: 1px 0; border-radius: 6px;
+    padding: 5px 8px; margin: 1px 0; border-radius: 7px;
     font-size: 12.5px; color: var(--muted); cursor: pointer;
     transition: background .12s, color .12s;
   }
   .sb-node-item:hover { background: var(--sidebar-hover); color: var(--text); }
   .sb-node-item.active { background: var(--sidebar-act); color: var(--primary); font-weight: 600; }
   .sb-node-item .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-  .sb-node-item .meta { font-size: 11px; opacity: .75; font-variant-numeric: tabular-nums; }
-  .sb-toggle {
-    background: transparent; border: 0; color: var(--muted); cursor: pointer;
-    padding: 2px 4px; margin: 0; min-height: 0; font-size: 11px; border-radius: 4px;
-  }
-  .sb-toggle:hover { background: var(--sidebar-hover); color: var(--text); }
-  .sidebar-foot {
-    margin-top: auto; padding: 12px; border-radius: var(--radius-sm);
-    background: var(--bg); border: 1px solid var(--border);
-    font-size: 12px; color: var(--muted); display: grid; gap: 6px;
-  }
-  .sidebar-foot .sf-row { display: flex; justify-content: space-between; align-items: center; }
-  .sidebar-foot b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sb-node-item .meta { font-size: 11px; opacity: .7; font-variant-numeric: tabular-nums; }
 
-  /* ---- Page Header & Breadcrumb & Tabs ---- */
+  .sb-dock {
+    flex: 0 0 auto; padding: 12px; border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 55%, var(--sidebar-bg));
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .sb-dock-stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .sb-stat-pill {
+    padding: 6px 9px; border-radius: 8px; background: var(--card); border: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center;
+  }
+  .sb-stat-pill b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+  .sb-stat-pill.clickable { cursor: pointer; }
+  .sb-stat-pill.clickable:hover { border-color: var(--primary); }
+  .sb-dock-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .sb-user { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .sb-avatar {
+    width: 28px; height: 28px; border-radius: 8px; flex: 0 0 auto;
+    background: var(--primary-soft); color: var(--primary);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 12px;
+  }
+  .sb-user-meta { min-width: 0; line-height: 1.25; }
+  .sb-user-meta b { display: block; font-size: 12.5px; color: var(--text); }
+  .sb-user-meta span { font-size: 11px; color: var(--muted); }
+  .icon-btn {
+    background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    width: 30px; height: 30px; min-height: 0; padding: 0; margin: 0; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .icon-btn:hover { background: var(--sidebar-hover); color: var(--text); border-color: var(--border-strong); }
+
+  /* ---- Main Canvas ---- */
+  .main {
+    flex: 1 1 auto; min-width: 0; overflow-y: auto;
+    padding: 30px 38px 64px;
+    background: var(--bg);
+  }
+  .main > * { max-width: var(--maxw); margin-left: auto; margin-right: auto; }
+
+  /* ---- Page Head, Crumb, Tabs ---- */
   .page-head {
     display: flex; align-items: flex-end; justify-content: space-between;
-    gap: 16px; margin-bottom: 22px; flex-wrap: wrap;
+    gap: 16px; margin-bottom: 24px; flex-wrap: wrap;
   }
   .page-head .kicker {
-    font-size: 11.5px; font-weight: 600; color: var(--primary);
-    letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px;
+    font-size: 11.5px; font-weight: 700; color: var(--primary);
+    letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px;
   }
-  .page-head h1 { font-size: 24px; line-height: 1.25; margin: 0; font-weight: 700; letter-spacing: -.02em; }
-  .page-head p { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+  .page-head h1 { font-size: 26px; line-height: 1.2; margin: 0; font-weight: 750; letter-spacing: -.03em; }
+  .page-head p { margin: 5px 0 0; color: var(--muted); font-size: 13.5px; }
   .page-head .btnrow { margin: 0; }
 
   .detail-head {
@@ -173,87 +187,138 @@
     gap: 14px; margin-bottom: 20px; padding-bottom: 14px;
     border-bottom: 1px solid var(--border); flex-wrap: wrap;
   }
-  .crumb {
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    font-size: 14px; color: var(--muted); margin: 0;
-  }
-  .crumb .crumb-link {
-    color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 6px;
-    transition: background .12s, color .12s;
-  }
+  .crumb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); }
+  .crumb .crumb-link { cursor: pointer; padding: 3px 7px; border-radius: 6px; transition: background .12s, color .12s; }
   .crumb .crumb-link:hover { background: var(--sidebar-hover); color: var(--text); }
-  .crumb .sep { opacity: .45; user-select: none; }
-  .crumb b { color: var(--text); font-weight: 700; font-size: 16px; }
+  .crumb .sep { opacity: .4; }
+  .crumb b { color: var(--text); font-weight: 700; font-size: 17px; letter-spacing: -.015em; }
   .detail-head .btnrow { margin: 0; }
 
   .tabs {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 4px; margin-bottom: 18px;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 10px;
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 4px; margin-bottom: 20px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
   }
   .tab-btn {
     background: transparent; color: var(--muted); border: 0;
-    padding: 7px 14px; margin: 0; min-height: 34px;
-    border-radius: 7px; font-size: 13.5px; font-weight: 600;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    transition: background .14s, color .14s;
+    padding: 6px 14px; margin: 0; min-height: 32px; border-radius: 7px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px;
+    transition: background .14s, color .14s, box-shadow .14s;
   }
-  .tab-btn:hover { background: var(--sidebar-hover); color: var(--text); }
-  .tab-btn.active { background: var(--primary-soft); color: var(--primary); }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
   .tab-btn .tab-badge {
     padding: 0 6px; border-radius: var(--radius-pill);
-    background: var(--bg); color: var(--muted); font-size: 11px;
-    font-variant-numeric: tabular-nums;
+    background: var(--bg); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums;
   }
-  .tab-btn.active .tab-badge { background: var(--card); color: var(--primary); }
+  .tab-btn.active .tab-badge { background: var(--primary-soft); color: var(--primary); }
 
-  /* ---- Cards & Telemetry ---- */
+  /* ---- Bento & Cards ---- */
   .card {
     background: var(--card); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 20px 22px;
-    margin-bottom: 18px; box-shadow: var(--shadow);
+    border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px;
+    box-shadow: var(--shadow);
   }
-  .card-head {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
-  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
   .card-head h2 { margin: 0; }
-  .card h2 { font-size: 15.5px; margin: 0 0 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .card h3 { font-size: 14px; margin: 16px 0 10px; color: var(--text); font-weight: 600; }
+  .card h2 { font-size: 15px; margin: 0 0 16px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 14px; margin: 16px 0 10px; font-weight: 650; }
   .card > h2:first-child, .card > h3:first-child { margin-top: 0; }
 
-  .telemetry-grid {
-    display: grid; grid-template-columns: repeat(4, minmax(160px, 1fr));
-    gap: 14px; margin-bottom: 18px;
+  .bento-top { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr); gap: 18px; margin-bottom: 18px; }
+  .bento-bottom { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }
+  .bento-map-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .bento-map-overlay {
+    position: absolute; left: 16px; top: 14px; z-index: 3;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; pointer-events: none;
   }
+  .glass-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    backdrop-filter: blur(10px); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 600; color: var(--text);
+  }
+  .bento-stack { display: flex; flex-direction: column; gap: 14px; }
+  .hero-stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; box-shadow: var(--shadow);
+  }
+  .hero-stat-top { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .hero-stat-val { font-size: 30px; font-weight: 750; letter-spacing: -.03em; margin: 6px 0 4px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .hero-stat-val small { font-size: 14px; color: var(--muted); font-weight: 500; }
+  .hero-stat-sub { font-size: 12px; color: var(--muted); }
+
+  .telemetry-grid { display: grid; grid-template-columns: repeat(4, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
   .telemetry-grid.compact { grid-template-columns: repeat(3, minmax(160px, 1fr)); }
   .telemetry {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 18px 20px;
-    box-shadow: var(--shadow); position: relative; overflow: hidden;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: var(--shadow);
   }
-  .telemetry::before {
-    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-    background: var(--primary); opacity: .7;
-  }
-  .telemetry.green::before { background: var(--ok); }
-  .telemetry.amber::before { background: var(--warn); }
-  .telemetry .t-label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
-  .telemetry .t-value {
-    font-size: 26px; font-weight: 750; line-height: 1.2;
-    margin: 6px 0 4px; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
-  }
-  .telemetry .t-value small { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .telemetry .t-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .telemetry .t-value { font-size: 24px; font-weight: 750; margin: 6px 0 3px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .telemetry .t-value small { font-size: 12.5px; color: var(--muted); font-weight: 500; }
   .telemetry .t-note { font-size: 12px; color: var(--muted); }
 
-  .dash-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
-  .dash-stack { display: flex; flex-direction: column; min-width: 0; }
+  /* ---- Node Card Grid (NEW!) ---- */
+  .node-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+  .node-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: var(--shadow); transition: border-color .16s, transform .14s;
+  }
+  .node-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+  .nc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .nc-title { display: flex; align-items: center; gap: 9px; font-size: 15.5px; font-weight: 700; color: var(--text); }
+  .nc-sub { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nc-chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 24px; }
+  .proto-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 6px;
+    background: var(--bg); border: 1px solid var(--border);
+    font-size: 11.5px; font-family: ui-monospace, monospace; color: var(--text);
+  }
+  .proto-chip b { color: var(--primary); font-weight: 600; }
+  .nc-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding-top: 12px; border-top: 1px solid var(--border); margin-top: auto;
+    font-size: 12px; color: var(--muted);
+  }
+  .nc-actions { display: flex; gap: 6px; }
+
+  /* ---- Deployment Timeline ---- */
+  .timeline { display: flex; flex-direction: column; }
+  .tl-item {
+    display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 14px;
+    padding-bottom: 16px; position: relative;
+  }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-rail { display: flex; flex-direction: column; align-items: center; }
+  .tl-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--ok); flex: 0 0 auto; }
+  .tl-dot.fail { background: var(--danger); }
+  .tl-line { flex: 1; width: 1.5px; background: var(--border); margin-top: 4px; }
+  .tl-item:last-child .tl-line { display: none; }
+  .tl-body { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 11px 14px; }
+  .tl-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .tl-err { margin-top: 6px; font-size: 12px; color: var(--danger); font-family: ui-monospace, monospace; word-break: break-word; }
+
+  /* ---- Resource / Cert / Notifier Cards ---- */
+  .resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 16px; }
+  .resource-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: var(--shadow); transition: border-color .15s;
+  }
+  .resource-card:hover { border-color: var(--primary); }
+  .rc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .resource-card h3 { margin: 0; font-size: 15.5px; font-weight: 700; color: var(--text); }
+  .resource-card .btnrow { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border); }
 
   /* ---- Forms & Controls ---- */
-  label { display: block; font-size: 12.5px; margin: 12px 0 5px; color: var(--muted); font-weight: 600; }
+  label { display: block; font-size: 12px; margin: 12px 0 5px; color: var(--muted); font-weight: 600; }
   input, select, textarea {
-    width: 100%; min-height: 40px; padding: 8px 12px;
+    width: 100%; min-height: 38px; padding: 8px 12px;
     border: 1px solid var(--input-border); border-radius: var(--radius-sm);
     background: var(--input-bg); color: var(--text);
     font-size: 13.5px; font-family: inherit;
@@ -262,7 +327,6 @@
   input[type=checkbox], input[type=radio] { width: auto; min-height: auto; accent-color: var(--primary); }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
   input:disabled, select:disabled { background: var(--input-dis); color: var(--muted); cursor: default; }
-  input[type="text"], input[type="number"], input[type="datetime-local"], textarea, pre, .tbl td { font-variant-numeric: tabular-nums; }
   .row { display: flex; gap: 14px; }
   .row > div { flex: 1; min-width: 0; }
   .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
@@ -270,181 +334,146 @@
 
   button {
     background: var(--primary); color: var(--on-primary); border: 1px solid transparent;
-    padding: 8px 16px; min-height: 38px; border-radius: var(--radius-sm);
-    cursor: pointer; margin-top: 12px; font-size: 13.5px; font-weight: 600;
-    font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 15px; min-height: 36px; border-radius: var(--radius-sm);
+    cursor: pointer; margin-top: 12px; font-size: 13px; font-weight: 650; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     transition: background .14s, border-color .14s, color .14s, transform .08s, opacity .14s;
   }
   button:hover { background: var(--primary-strong); }
   button:active { transform: translateY(1px); }
-  button:disabled { opacity: .52; cursor: not-allowed; transform: none; }
-  button.secondary { background: transparent; color: var(--text); border-color: var(--input-border); }
+  button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  button.secondary { background: var(--bg); color: var(--text); border-color: var(--border-strong); }
   button.secondary:hover { background: var(--sidebar-hover); border-color: var(--muted); }
-  button.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(200,35,51,.35); }
+  button.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(248,113,113,.3); }
   button.danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
-  button.small { padding: 5px 12px; min-height: 32px; font-size: 12.5px; margin-top: 0; border-radius: 7px; }
+  button.small { padding: 5px 11px; min-height: 30px; font-size: 12px; margin-top: 0; border-radius: 7px; }
   .btnrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
   .btnrow button { margin-top: 0; }
-  .chk {
-    font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px;
-    margin: 0; font-weight: 500; cursor: pointer;
-  }
+  .chk { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; cursor: pointer; }
 
-  /* ---- Tables & Lists ---- */
-  .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-  .list-toolbar .search { margin: 0; flex: 1; max-width: 320px; min-height: 36px; }
-  .list-count { color: var(--muted); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .tblwrap { overflow: auto; max-height: 540px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
-  .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  /* ---- Tables, Lists, Pills ---- */
+  .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .list-toolbar .search { margin: 0; flex: 1; max-width: 340px; min-height: 36px; }
+  .list-count { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tblwrap { overflow: auto; max-height: 540px; border: 1px solid var(--border); border-radius: 10px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   .tbl th, .tbl td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  .tbl th {
-    color: var(--muted); font-weight: 600; font-size: 12px;
-    position: sticky; top: 0; background: var(--bg); z-index: 1;
-  }
+  .tbl th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; position: sticky; top: 0; background: var(--bg); z-index: 1; }
   .tbl tbody tr { transition: background .12s; }
   .tbl tbody tr:last-child td { border-bottom: 0; }
   .tbl tbody tr:hover { background: var(--primary-soft); }
-  .filtered-empty { display: none; padding: 24px; color: var(--muted); text-align: center; font-size: 13px; }
+  .filtered-empty { display: none; padding: 28px; color: var(--muted); text-align: center; font-size: 13px; }
 
-  .fleet-row {
-    display: grid; grid-template-columns: minmax(180px, 1.5fr) 76px minmax(120px, .9fr) minmax(145px, 1fr) 82px auto;
-    align-items: center; gap: 12px; padding: 13px 6px;
-    border-bottom: 1px solid var(--border); font-size: 13.5px;
-    border-radius: 6px; transition: background .12s;
+  .compact-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 8px; border-bottom: 1px solid var(--border); border-radius: 7px;
+    cursor: pointer; transition: background .12s;
   }
-  .fleet-row:hover { background: var(--sidebar-hover); }
-  .fleet-row:last-child { border-bottom: 0; }
-  .fleet-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-  .fleet-row .node-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-  .fleet-row .node-region { display: block; margin-top: 2px; padding-left: 16px; font-size: 12px; color: var(--muted); }
-  .fleet-row code { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .dash-grid .fleet-row { grid-template-columns: minmax(0, 1fr) 70px auto; }
-  .dash-grid .fleet-row > :nth-child(3), .dash-grid .fleet-row > :nth-child(4), .dash-grid .fleet-row > :nth-child(5) { display: none; }
+  .compact-row:hover { background: var(--sidebar-hover); }
+  .compact-row:last-child { border-bottom: 0; }
 
   .attention-row {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 12px; align-items: center; padding: 12px 0;
-    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border);
+    margin-bottom: 8px;
   }
-  .attention-row:last-child { border-bottom: 0; }
+  .attention-row:last-child { margin-bottom: 0; }
 
-  .resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
-  .resource-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 18px 20px; display: flex; flex-direction: column; gap: 8px;
-    box-shadow: var(--shadow); transition: border-color .15s;
-  }
-  .resource-card:hover { border-color: var(--primary); }
-  .resource-card h3 { margin: 2px 0 0; font-size: 15px; color: var(--text); }
-  .resource-card code { font-size: 12.5px; color: var(--muted); }
-  .resource-card .btnrow { margin-top: auto; padding-top: 10px; }
-
-  /* ---- Badges & Pills ---- */
-  .badge {
-    display: inline-flex; align-items: center; padding: 2px 8px;
-    border-radius: 6px; font-size: 12px; font-weight: 600;
-    background: var(--bg); color: var(--muted); width: fit-content;
-  }
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: var(--bg); color: var(--muted); width: fit-content; }
   .badge.blue { background: var(--primary-soft); color: var(--primary); }
   .badge.warn { background: var(--warn-soft); color: var(--warn); }
-  .pill {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 2px 9px; border-radius: var(--radius-pill);
-    font-size: 12px; font-weight: 600; white-space: nowrap;
-  }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
   .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .pill.ok { background: var(--ok-soft); color: var(--ok); }
   .pill.off { background: var(--danger-soft); color: var(--danger); }
   .pill.warn { background: var(--warn-soft); color: var(--warn); }
   .pill.neutral { background: var(--bg); color: var(--muted); }
   .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; display: inline-block; }
-  .dot.on { background: var(--ok); } .dot.off { background: var(--danger); } .dot.warn { background: var(--warn); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .dot.off { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+  .dot.warn { background: var(--warn); }
   .ok { color: var(--ok); } .off { color: var(--danger); } .warn { color: var(--warn); }
   .hidden { display: none !important; }
   .muted { color: var(--muted); font-size: 12.5px; }
-  .link { color: var(--primary); word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
-  .section-gap { margin-top: 14px; }
+  .link { color: var(--primary); word-break: break-all; font-family: ui-monospace, monospace; font-size: 12px; }
 
-  /* ---- Progress, Charts, Map ---- */
-  .mbar { width: 100%; height: 8px; border-radius: var(--radius-pill); background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
+  /* ---- Progress, Map, Charts ---- */
+  .mbar { width: 100%; height: 7px; border-radius: var(--radius-pill); background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
   .mbar-fill { height: 100%; border-radius: var(--radius-pill); background: var(--primary); transition: width .35s ease; }
   .mbar-fill.warn { background: var(--warn); }
   .mbar-fill.danger { background: var(--danger); }
 
   .world-map {
-    position: relative; width: 100%; aspect-ratio: 2/1; min-height: 220px; overflow: hidden;
-    border-radius: var(--radius-sm);
-    background: radial-gradient(ellipse at 50% 45%, var(--primary-soft), transparent 68%), var(--bg);
-    border: 1px solid var(--border);
+    position: relative; width: 100%; flex: 1; min-height: 350px; overflow: hidden;
+    background: var(--card);
   }
   .world-map svg { display: block; width: 100%; height: 100%; }
-  .world-map .map-ocean { fill: transparent; }
-  .world-map .map-land { fill: color-mix(in srgb, var(--muted) 22%, transparent); stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: .55; vector-effect: non-scaling-stroke; }
-  .world-map .map-grid { fill: none; stroke: color-mix(in srgb, var(--muted) 18%, transparent); stroke-width: .5; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+  .world-map .map-dot-fill { fill: var(--muted); opacity: .38; }
   .map-marker { cursor: pointer; }
-  .map-marker .map-halo { opacity: .22; transform-box: fill-box; transform-origin: center; animation: mapPulse 2.4s ease-out infinite; }
-  .map-marker .map-dot { stroke: var(--card); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+  .map-marker .map-halo { opacity: .28; transform-box: fill-box; transform-origin: center; animation: mapPulse 2.6s ease-out infinite; }
+  .map-marker .map-dot { stroke: var(--bg); stroke-width: 2; vector-effect: non-scaling-stroke; transition: r .15s; }
+  .map-marker:hover .map-dot { r: 6.2; }
   .map-marker.online .map-dot, .map-marker.online .map-halo { fill: var(--ok); }
   .map-marker.offline .map-dot, .map-marker.offline .map-halo { fill: var(--danger); }
   .map-marker.mixed .map-dot, .map-marker.mixed .map-halo { fill: var(--warn); }
-  .map-marker text { fill: var(--text); stroke: var(--card); stroke-width: 3px; paint-order: stroke; font: 600 11px/1 inherit; text-anchor: middle; pointer-events: none; }
-  .map-tools { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
-  .map-tools button { width: 30px; min-height: 30px; padding: 0; margin: 0; border: 1px solid var(--border); background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--text); font-size: 16px; }
+  .map-marker .map-tag-txt { fill: var(--text); stroke: var(--bg); stroke-width: 3px; paint-order: stroke; font: 600 10.5px/1 inherit; text-anchor: middle; pointer-events: none; }
+  .map-tooltip {
+    position: absolute; z-index: 5; pointer-events: none;
+    padding: 8px 11px; border-radius: 9px;
+    background: color-mix(in srgb, var(--card) 95%, transparent);
+    backdrop-filter: blur(10px); border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg); font-size: 12px; color: var(--text);
+    opacity: 0; transform: translate(-50%, calc(-100% - 14px));
+    transition: opacity .14s ease; white-space: nowrap;
+  }
+  .map-tooltip.show { opacity: 1; }
+  .map-tooltip .mt-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .map-tools { position: absolute; right: 12px; top: 12px; z-index: 3; display: flex; flex-direction: column; gap: 4px; }
+  .map-tools button { width: 30px; min-height: 30px; padding: 0; margin: 0; border: 1px solid var(--border); background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(8px); color: var(--text); font-size: 16px; }
   .map-tools button:hover { background: var(--primary-soft); color: var(--primary); }
-  .map-hint { position: absolute; left: 10px; bottom: 8px; z-index: 2; padding: 3px 8px; border-radius: 5px; color: var(--muted); background: color-mix(in srgb, var(--card) 80%, transparent); font-size: 11.5px; pointer-events: none; }
-  .map-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 12px; }
-  .map-legend .key { display: inline-flex; align-items: center; gap: 6px; }
-  .map-legend .swatch { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
-  .map-legend .swatch.offline { background: var(--danger); }
-  .map-legend .swatch.mixed { background: var(--warn); }
-  .map-unlocated { margin-left: auto; }
-  @keyframes mapPulse { 0% { transform: scale(.9); opacity: .3; } 70%, 100% { transform: scale(2.2); opacity: 0; } }
+  .map-hint { position: absolute; left: 12px; bottom: 10px; z-index: 3; padding: 4px 10px; border-radius: 6px; color: var(--muted); background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--border); font-size: 11.5px; pointer-events: none; }
+  @keyframes mapPulse { 0% { transform: scale(.85); opacity: .38; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
 
   .traffic-line { width: 100%; height: 190px; display: block; overflow: visible; }
   .traffic-line .grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 5; }
   .traffic-line .axis { stroke: var(--border); stroke-width: 1; }
-  .traffic-line .line-total { fill: none; stroke: var(--primary); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-  .traffic-line .area-total { fill: var(--primary-soft); opacity: .6; }
+  .traffic-line .line-total { fill: none; stroke: var(--primary); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .traffic-line .area-total { fill: var(--primary-soft); opacity: .65; }
   .traffic-line .point-total { fill: var(--card); stroke: var(--primary); stroke-width: 2; }
-  .traffic-line text { fill: var(--muted); font-size: 11.5px; }
+  .traffic-line text { fill: var(--muted); font-size: 11px; }
   .traffic-legend { display: flex; gap: 16px; color: var(--muted); font-size: 12px; margin-top: 8px; }
   .traffic-legend span { display: inline-flex; align-items: center; gap: 6px; }
   .traffic-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
 
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 4px; }
-  .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 18px; }
-  .kv { font-size: 24px; font-weight: 750; color: var(--text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .kl { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .barchart { display: grid; grid-template-columns: repeat(var(--bar-count, 30), minmax(0, 1fr)); align-items: end; gap: clamp(2px, .35vw, 5px); width: 100%; height: 220px; margin-top: 8px; padding-bottom: 4px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 15px 18px; }
+  .kv { font-size: 24px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kl { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .barchart { display: grid; grid-template-columns: repeat(var(--bar-count, 30), minmax(0, 1fr)); align-items: end; gap: clamp(2px, .35vw, 5px); width: 100%; height: 210px; margin-top: 8px; }
   .bcol { min-width: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
   .bval { display: none; }
-  .bar-v { width: min(72%, 28px); min-width: 3px; height: 180px; background: var(--bg); border-radius: 4px 4px 0 0; overflow: hidden; display: flex; align-items: flex-end; }
+  .bar-v { width: min(72%, 26px); min-width: 3px; height: 175px; background: var(--bg); border-radius: 4px 4px 0 0; overflow: hidden; display: flex; align-items: flex-end; }
   .bar-v span { display: block; width: 100%; background: var(--primary); border-radius: 4px 4px 0 0; }
   .bdate { width: 100%; height: 16px; font-size: 10px; color: transparent; margin-top: 4px; white-space: nowrap; text-align: center; }
   .bcol:nth-child(5n + 1) .bdate, .bcol:last-child .bdate { color: var(--muted); }
 
   /* ---- Checklists, QR, Deploy, Settings, Themes ---- */
-  .inblist {
-    max-height: 260px; overflow: auto; border: 1px solid var(--border);
-    border-radius: var(--radius-sm); padding: 12px; background: var(--bg);
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 8px 16px; align-items: start;
-  }
+  .inblist { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 9px; padding: 12px; background: var(--bg); display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 16px; align-items: start; }
   .inblist .chk b { color: var(--text); font-weight: 600; }
   .subinb { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .subcli { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-left: 22px; }
   .subcli .chk { font-size: 12px; }
   .qr { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-  .qr img { border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; padding: 8px; max-width: 100%; height: auto; }
-  details { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 12px; background: var(--bg); }
-  details summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .qr img { border: 1px solid var(--border); border-radius: 10px; background: #fff; padding: 8px; max-width: 100%; height: auto; }
+  details { border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; margin-top: 12px; background: var(--bg); }
+  details summary { cursor: pointer; font-size: 12.5px; color: var(--muted); font-weight: 600; }
   details[open] summary { margin-bottom: 8px; }
-  pre { background: var(--code-bg); color: var(--code-fg); padding: 14px; border-radius: var(--radius-sm); overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 420px; }
+  pre { background: var(--code-bg); color: var(--code-fg); padding: 14px; border-radius: 9px; overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 420px; }
 
   .deploy-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
-  .deploy-summary > div { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); text-align: center; font-size: 12.5px; color: var(--muted); }
-  .deploy-summary b { display: block; font-size: 22px; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
-  .deploy-list { max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .deploy-summary > div { padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); text-align: center; font-size: 12px; color: var(--muted); }
+  .deploy-summary b { display: block; font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .deploy-list { max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 9px; }
   .deploy-row { display: grid; grid-template-columns: minmax(120px, 1fr) 90px minmax(160px, 1.3fr); gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
   .deploy-row:last-child { border-bottom: 0; }
   .deploy-error { color: var(--danger); white-space: normal; word-break: break-word; }
@@ -454,40 +483,61 @@
   .appearance-toolbar p { margin: 0; }
   .appearance-toolbar select { width: auto; }
   .theme-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-  .theme-choice {
-    text-align: left; background: var(--card); color: var(--text);
-    border: 1px solid var(--border); padding: 12px; margin: 0; display: block;
-  }
+  .theme-choice { text-align: left; background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 12px; margin: 0; display: block; }
   .theme-choice:hover { background: var(--bg); }
   .theme-choice[aria-pressed=true] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
   .theme-choice b, .theme-choice small { display: block; }
-  .theme-choice small { color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 2px; }
-  .theme-preview { height: 58px; display: flex; padding: 8px; gap: 6px; border-radius: 6px; margin-bottom: 10px; background: var(--preview-bg); }
+  .theme-choice small { color: var(--muted); font-size: 11.5px; font-weight: 400; margin-top: 2px; }
+  .theme-preview { height: 54px; display: flex; padding: 7px; gap: 5px; border-radius: 6px; margin-bottom: 9px; background: var(--preview-bg); }
   .theme-preview i { width: 22%; border-radius: 3px; background: var(--preview-accent); }
-  .theme-preview span { flex: 1; border-radius: 3px; border-top: 8px solid var(--preview-accent); background: var(--preview-card); }
+  .theme-preview span { flex: 1; border-radius: 3px; border-top: 7px solid var(--preview-accent); background: var(--preview-card); }
 
-  /* ---- Login, Banner, Modal, Toast ---- */
-  .login-wrap {
-    flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px;
-    background: radial-gradient(ellipse at 50% 18%, var(--primary-soft), transparent 55%), var(--bg);
+  /* ---- Split-Screen Editorial Login ---- */
+  .login-wrap { flex: 1; display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
+  .login-hero {
+    padding: 56px; display: flex; flex-direction: column; justify-content: space-between;
+    background: radial-gradient(ellipse 85% 65% at 20% 20%, var(--primary-soft), transparent 65%),
+                radial-gradient(ellipse 60% 50% at 85% 85%, var(--ok-soft), transparent 60%), var(--sidebar-bg);
+    border-right: 1px solid var(--border);
   }
-  .login-card { width: 100%; max-width: 400px; margin: 0; padding: 34px 30px; box-shadow: var(--shadow-lg); }
-  .login-brand { display: flex; flex-direction: column; align-items: center; margin-bottom: 22px; text-align: center; }
-  .login-brand img { height: 38px; object-fit: contain; margin-bottom: 10px; }
-  .login-brand p { margin: 0; font-size: 13px; color: var(--muted); }
+  .login-hero img { height: 40px; object-fit: contain; align-self: flex-start; }
+  .login-hero h2 { font-size: 34px; line-height: 1.2; letter-spacing: -.035em; margin: 0 0 14px; font-weight: 800; }
+  .login-hero p { font-size: 15px; color: var(--muted); max-width: 440px; margin: 0; }
+  .login-pillars { display: grid; gap: 12px; margin-top: 32px; max-width: 440px; }
+  .login-pillar {
+    padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--card) 75%, transparent);
+    border: 1px solid var(--border); font-size: 13px; color: var(--muted);
+  }
+  .login-pillar b { display: block; color: var(--text); margin-bottom: 2px; font-size: 13.5px; }
+  .login-pane { display: flex; align-items: center; justify-content: center; padding: 32px; background: var(--bg); }
+  .login-card { width: 100%; max-width: 390px; margin: 0; padding: 34px 30px; box-shadow: var(--shadow-lg); }
+  .login-card h2 { font-size: 20px; margin: 0 0 6px; }
 
+  /* ---- Command Palette (Ctrl+K) ---- */
+  .cmd-card { width: 560px; max-width: 100%; padding: 0; overflow: hidden; }
+  .cmd-input-wrap { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .cmd-input-wrap input { border: 0; background: transparent; padding: 4px 0; min-height: 0; font-size: 15px; box-shadow: none !important; }
+  .cmd-list { max-height: 360px; overflow-y: auto; padding: 8px; }
+  .cmd-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: var(--text);
+  }
+  .cmd-item:hover { background: var(--primary-soft); color: var(--primary); }
+  .cmd-item span { font-size: 11.5px; color: var(--muted); }
+
+  /* ---- Banner, Modal, Toast ---- */
   .banner {
-    display: flex; align-items: center; gap: 12px; padding: 10px 22px;
+    display: flex; align-items: center; gap: 12px; padding: 9px 20px;
     background: var(--warn-soft); color: var(--warn);
-    border-bottom: 1px solid var(--border); font-size: 13.5px;
+    border-bottom: 1px solid var(--border); font-size: 13px; flex: 0 0 auto;
   }
   .banner.hidden { display: none; }
   .banner .grow { flex: 1; }
-  .banner button { margin: 0; min-height: 32px; padding: 5px 12px; }
+  .banner button { margin: 0; min-height: 30px; padding: 4px 12px; }
 
   .modal {
-    position: fixed; inset: 0; background: rgba(7,12,24,.62);
-    backdrop-filter: blur(6px);
+    position: fixed; inset: 0; background: rgba(4,7,14,.66);
+    backdrop-filter: blur(8px);
     display: flex; align-items: center; justify-content: center;
     z-index: 1000; padding: 20px; overflow: auto; animation: fade .14s ease;
   }
@@ -498,61 +548,46 @@
   @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
 
   .toast {
-    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px);
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(8px);
     background: var(--card); color: var(--text); border: 1px solid var(--border);
     padding: 10px 18px; border-radius: 10px; opacity: 0;
     transition: opacity .22s, transform .22s; pointer-events: none; z-index: 1300;
-    font-size: 13.5px; max-width: 86vw; box-shadow: var(--shadow-lg); font-weight: 500;
+    font-size: 13px; max-width: 86vw; box-shadow: var(--shadow-lg); font-weight: 600;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .toast.ok { background: var(--ok); color: #fff; border-color: transparent; }
+  .toast.ok { background: var(--ok); color: #052e1c; border-color: transparent; }
   .toast.err { background: var(--danger); color: #fff; border-color: transparent; }
-  .toast.warn { background: var(--warn); color: #fff; border-color: transparent; }
+  .toast.warn { background: var(--warn); color: #2b1d00; border-color: transparent; }
 
   .loading { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); padding: 48px 0; }
-  .empty { text-align: center; color: var(--muted); padding: 36px 16px; font-size: 13.5px; }
-  .empty.compact { padding: 22px 12px; }
+  .empty { text-align: center; color: var(--muted); padding: 36px 16px; font-size: 13px; }
+  .empty.compact { padding: 20px 12px; }
   .spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  .sidebar::-webkit-scrollbar, .main::-webkit-scrollbar, .tblwrap::-webkit-scrollbar, .modalcard::-webkit-scrollbar, pre::-webkit-scrollbar { width: 8px; height: 8px; }
-  .sidebar::-webkit-scrollbar-thumb, .main::-webkit-scrollbar-thumb, .tblwrap::-webkit-scrollbar-thumb, .modalcard::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb { background: rgba(120,130,150,.3); border-radius: 8px; }
+  .sb-scroll::-webkit-scrollbar, .main::-webkit-scrollbar, .tblwrap::-webkit-scrollbar, .modalcard::-webkit-scrollbar, pre::-webkit-scrollbar { width: 7px; height: 7px; }
+  .sb-scroll::-webkit-scrollbar-thumb, .main::-webkit-scrollbar-thumb, .tblwrap::-webkit-scrollbar-thumb, .modalcard::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb { background: rgba(120,130,150,.28); border-radius: 8px; }
 
   /* ---- Responsive ---- */
-  @media (max-width: 1150px) {
-    .dash-grid { grid-template-columns: 1fr; }
+  @media (max-width: 1120px) {
+    .bento-top, .bento-bottom { grid-template-columns: 1fr; }
     .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .ops-strip { display: none; }
+    .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 900px) {
-    .sidebar { position: fixed; left: 0; top: 60px; bottom: 0; z-index: 50; transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow-lg); }
+    .mobile-bar { display: flex; }
+    .sidebar { position: fixed; left: 0; top: 54px; bottom: 0; z-index: 60; transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow-lg); }
     .sidebar.open { transform: translateX(0); }
-    .burger { display: inline-flex; }
-    .main { padding: 22px 18px 44px; }
+    .main { padding: 20px 16px 48px; }
     .settings-grid { grid-template-columns: 1fr; }
+    .login-wrap { grid-template-columns: 1fr; }
+    .login-hero { display: none; }
   }
-  @media (max-width: 700px) {
-    header { padding: 0 14px; }
-    .account-toggle { display: inline-flex; }
-    header .right {
-      display: none !important; position: absolute; right: 12px; top: 58px; z-index: 80;
-      width: 220px; padding: 12px; background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); box-shadow: var(--shadow-lg);
-      flex-direction: column; align-items: stretch;
-    }
-    header .right.mobile-open { display: flex !important; }
-    header .right button { width: 100%; }
+  @media (max-width: 640px) {
     .telemetry-grid, .telemetry-grid.compact { grid-template-columns: 1fr; }
-    .page-head { align-items: stretch; }
-    .page-head .btnrow { width: 100%; }
-    .page-head .btnrow button { flex: 1; }
-    .fleet-row { grid-template-columns: minmax(0, 1fr) 70px auto; }
-    .fleet-row > :nth-child(3), .fleet-row > :nth-child(4), .fleet-row > :nth-child(5) { display: none; }
     .row { flex-direction: column; }
     .field-grid { grid-template-columns: 1fr; }
     .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .appearance-toolbar { flex-direction: column; align-items: stretch; }
-    .appearance-toolbar select { width: 100%; }
     .list-toolbar { flex-direction: column; align-items: stretch; }
     .list-toolbar .search { max-width: none; }
     .deploy-summary { grid-template-columns: 1fr; }
@@ -564,46 +599,46 @@
 </head>
 <body>
 
-<header>
-  <div class="brand">
-    <button class="burger" id="burgerBtn" onclick="toggleSidebar()" aria-label="展开菜单">☰</button>
-    <a class="brand-home" href="#/overview" onclick="if(token) navigate('/overview'); return false;" aria-label="NodePilot 控制台，返回首页">
-      <img class="logo" src="logo.png" alt="">
-      <h1>NodePilot</h1>
-    </a>
-    <div class="ops-strip">
-      <span class="ops-chip"><span class="live-dot"></span>在线 <b id="hbStatus">--/--</b></span>
-      <span class="ops-chip clickable" onclick="if(token) syncAllNodes()" title="点击批量下发已启用节点">待下发 <b id="deployStatus">0</b></span>
-      <span class="ops-chip">同步 <b id="refreshStatus">--:--</b></span>
-    </div>
-  </div>
-  <button class="secondary small account-toggle hidden" id="accountToggle" onclick="toggleAccountMenu()" aria-label="账号与设置">账户</button>
-  <div id="headerRight" class="right hidden">
-    <label class="chk"><input type="checkbox" id="autoSyncChk" onchange="setAutoSync(this.checked)"> 自动下发</label>
-    <button class="secondary small" onclick="showAppearance()">主题</button>
-    <button class="secondary small" id="darkBtn" onclick="toggleDark()">浅色</button>
-    <span class="user-chip">管理员 <b id="who">admin</b></span>
-    <button class="secondary small" onclick="showChangePw()">改密</button>
-    <button class="secondary small" onclick="logout()">退出</button>
-  </div>
-</header>
-
 <div id="pwBanner" class="banner hidden">
   <span class="grow">⚠ <b>初始密码风险：</b>请立即修改管理员密码后再继续操作。</span>
   <button onclick="showChangePw(true)">立即修改</button>
 </div>
 
-<div id="loginWrap" class="login-wrap hidden">
-  <div id="login" class="card login-card">
-    <div class="login-brand">
-      <img src="lockup.png" alt="NodePilot" onerror="this.style.display='none'">
-      <p>多节点代理集中管理控制台</p>
-    </div>
-    <label>用户名</label><input id="user" value="admin" onkeydown="if(event.key==='Enter')login()">
-    <label>密码</label><input id="pass" type="password" placeholder="请输入管理员密码" onkeydown="if(event.key==='Enter')login()">
-    <button onclick="login()" style="width:100%;margin-top:18px">登录控制台</button>
-    <span id="loginMsg" class="muted"></span>
+<div class="mobile-bar" id="mobileBar">
+  <div style="display:flex;align-items:center;gap:10px">
+    <button class="burger" id="burgerBtn" onclick="toggleSidebar()" aria-label="展开菜单">☰</button>
+    <a class="brand-home" href="#/overview" onclick="if(token) navigate('/overview'); return false;">
+      <img class="logo" src="logo.png" alt="">
+      <span>NodePilot</span>
+    </a>
   </div>
+  <button class="secondary small" onclick="openCmdPalette()">搜索 ⌘K</button>
+</div>
+
+<div id="loginWrap" class="login-wrap hidden">
+  <section class="login-hero">
+    <img src="lockup.png" alt="NodePilot" onerror="this.style.display='none'">
+    <div>
+      <h2>多节点代理集群<br>集中控制平面</h2>
+      <p>在一处统一编排多台代理节点、入站协议、订阅分发与泛域名证书，配置校验通过后自动热重载。</p>
+      <div class="login-pillars">
+        <div class="login-pillar"><b>节点与入站一体化</b>支持 VLESS / REALITY / VMess / Trojan / Shadowsocks，端口故障自动探测自愈。</div>
+        <div class="login-pillar"><b>多端订阅与规则镜像</b>内置 ACL4SSR 分流镜像，一键生成 Clash / Surfboard / Loon / V2Ray 订阅与二维码。</div>
+        <div class="login-pillar"><b>全链路告警与安全存储</b>支持邮件 / 企业微信 / 飞书 / Telegram 告警，密钥均采用 AES-GCM 加密存储。</div>
+      </div>
+    </div>
+    <div class="muted">NodePilot Control Plane · v1.3</div>
+  </section>
+  <section class="login-pane">
+    <div id="login" class="card login-card">
+      <h2>欢迎回来</h2>
+      <p class="muted" style="margin:0 0 18px">使用管理员账号登录控制台</p>
+      <label>用户名</label><input id="user" value="admin" onkeydown="if(event.key==='Enter')login()">
+      <label>密码</label><input id="pass" type="password" placeholder="请输入管理员密码" onkeydown="if(event.key==='Enter')login()">
+      <button onclick="login()" style="width:100%;margin-top:18px">登录控制台</button>
+      <span id="loginMsg" class="muted"></span>
+    </div>
+  </section>
 </div>
 
 <div id="app" class="hidden">
@@ -788,37 +823,65 @@ async function pollInboundDeploy(nodeId, label, base) {
   showToast(label + '已保存，下发状态请到「配置版本」页查看', 'warn');
 }
 
-// ---- 主题 ----
+// ---- 主题（中性建筑感底色 + 克制高亮色，告别浑浊染色背景） ----
 const palettes = {
-  ocean: {name:'雾海青蓝',note:'清爽 · 专注',hue:205,light:'#1664ad',dark:'#80bcff'},
-  iris: {name:'暮山靛紫',note:'沉静 · 柔和',hue:255,light:'#6952b5',dark:'#baa7ff'},
-  forest: {name:'青竹翡翠',note:'自然 · 舒适',hue:160,light:'#16775d',dark:'#6ed5b2'},
-  amber: {name:'暖砂琥珀',note:'温暖 · 克制',hue:35,light:'#95600c',dark:'#eac17c'},
-  rose: {name:'烟霞玫红',note:'细腻 · 明快',hue:335,light:'#ad3970',dark:'#f29bc2'}
+  obsidian: {
+    name: '极简黑白', note: 'Vercel · 极简高对比',
+    light: { bg:'#fafafa', card:'#ffffff', s2:'#f4f4f5', sb:'#ffffff', text:'#09090b', muted:'#71717a', primary:'#18181b', strong:'#27272a', soft:'rgba(24,24,27,.07)', on:'#ffffff', border:'#e4e4e7', bstrong:'#d4d4d8' },
+    dark:  { bg:'#09090b', card:'#111113', s2:'#18181b', sb:'#0c0c0e', text:'#fafafa', muted:'#a1a1aa', primary:'#fafafa', strong:'#e4e4e7', soft:'rgba(255,255,255,.09)', on:'#09090b', border:'rgba(255,255,255,.08)', bstrong:'rgba(255,255,255,.16)' }
+  },
+  cobalt: {
+    name: '极光靛蓝', note: 'Linear · 精致现代',
+    light: { bg:'#f8fafc', card:'#ffffff', s2:'#f1f5f9', sb:'#ffffff', text:'#0f172a', muted:'#64748b', primary:'#4f46e5', strong:'#4338ca', soft:'rgba(79,70,229,.09)', on:'#ffffff', border:'#e2e8f0', bstrong:'#cbd5e1' },
+    dark:  { bg:'#0a0a0f', card:'#111118', s2:'#181822', sb:'#0d0d13', text:'#f1f5f9', muted:'#94a3b8', primary:'#818cf8', strong:'#a5b4fc', soft:'rgba(129,140,248,.14)', on:'#0b0c15', border:'rgba(255,255,255,.08)', bstrong:'rgba(255,255,255,.16)' }
+  },
+  emerald: {
+    name: '翡翠暗夜', note: 'Supabase · 沉稳通透',
+    light: { bg:'#f9fafb', card:'#ffffff', s2:'#f3f4f6', sb:'#ffffff', text:'#111827', muted:'#6b7280', primary:'#059669', strong:'#047857', soft:'rgba(5,150,105,.10)', on:'#ffffff', border:'#e5e7eb', bstrong:'#d1d5db' },
+    dark:  { bg:'#0b0d0c', card:'#121614', s2:'#191f1c', sb:'#0e1110', text:'#f3f4f6', muted:'#9ca3af', primary:'#3ecf8e', strong:'#6ee7b7', soft:'rgba(62,207,142,.13)', on:'#052014', border:'rgba(255,255,255,.08)', bstrong:'rgba(255,255,255,.15)' }
+  },
+  amber: {
+    name: '暖石橙金', note: 'Cloudflare · 温暖锐利',
+    light: { bg:'#fafaf9', card:'#ffffff', s2:'#f5f5f4', sb:'#ffffff', text:'#1c1917', muted:'#78716c', primary:'#ea580c', strong:'#c2410c', soft:'rgba(234,88,12,.10)', on:'#ffffff', border:'#e7e5e4', bstrong:'#d6d3d1' },
+    dark:  { bg:'#0c0b0a', card:'#141210', s2:'#1c1917', sb:'#0f0e0d', text:'#fafaf9', muted:'#a8a29e', primary:'#fb923c', strong:'#fdba74', soft:'rgba(251,146,60,.14)', on:'#210d02', border:'rgba(255,255,255,.08)', bstrong:'rgba(255,255,255,.15)' }
+  },
+  nord: {
+    name: '北欧霜蓝', note: '柔和护眼 · 低疲劳',
+    light: { bg:'#f4f6f9', card:'#ffffff', s2:'#eaeef4', sb:'#fbfcfe', text:'#1e293b', muted:'#64748b', primary:'#2563eb', strong:'#1d4ed8', soft:'rgba(37,99,235,.09)', on:'#ffffff', border:'#dde3ec', bstrong:'#cbd5e1' },
+    dark:  { bg:'#141821', card:'#1b202c', s2:'#232938', sb:'#171b25', text:'#e5e9f0', muted:'#9aa5b8', primary:'#60a5fa', strong:'#93c5fd', soft:'rgba(96,165,250,.14)', on:'#0b1526', border:'rgba(255,255,255,.08)', bstrong:'rgba(255,255,255,.16)' }
+  }
 };
-let palette = localStorage.getItem('np_palette') || 'ocean';
-if (!Object.hasOwn(palettes,palette)) palette='ocean';
+let palette = localStorage.getItem('np_palette') || 'obsidian';
+if (!Object.hasOwn(palettes, palette)) palette = 'obsidian';
 function applyTheme() {
-  const root=document.documentElement, p=palettes[palette], h=p.hue;
+  const root = document.documentElement, p = palettes[palette], m = dark ? p.dark : p.light;
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.palette = palette;
-  const bg=dark?`hsl(${h} 16% 10%)`:`hsl(${h} 24% 96%)`;
-  const card=dark?`hsl(${h} 14% 14%)`:'#ffffff';
-  const fg=dark?'#edf0f5':'#202936', muted=dark?'#abb4c2':'#5d6878';
-  const accent=dark?p.dark:p.light, soft=dark?`hsl(${h} 25% 21%)`:`hsl(${h} 42% 93%)`;
-  const border=dark?`hsl(${h} 12% 25%)`:`hsl(${h} 18% 86%)`;
-  const tokens={bg,card,border,text:fg,muted,primary:accent,'primary-strong':accent,'primary-soft':soft,
-    'on-primary':dark?'#17212d':'#ffffff','header-bg':card,'header-fg':fg,'header-accent':accent,
-    'sidebar-bg':card,'sidebar-fg':muted,'sidebar-hover':bg,'sidebar-act':soft,
-    'input-bg':card,'input-border':border,'input-dis':bg,'code-bg':bg,'code-fg':fg,
-    danger:dark?'#ff9b9b':'#b42335','danger-strong':dark?'#ffbaba':'#96192a','danger-soft':dark?'#382226':'#fff0f1',
-    ok:dark?'#7bd9ac':'#14764c','ok-soft':dark?'#1c332b':'#eaf7f0',warn:dark?'#f2ce83':'#885b08','warn-soft':dark?'#352e20':'#fff5df',
-    shadow:dark?'none':'0 2px 8px rgba(24,39,60,.03)','shadow-lg':'0 20px 60px rgba(0,0,0,.25)',radius:'12px','radius-sm':'8px'};
-  Object.entries(tokens).forEach(([key,value])=>root.style.setProperty('--'+key,value));
-  const b=document.getElementById('darkBtn'); if(b)b.textContent=dark?'浅色':'深色';
-  document.querySelectorAll('[data-palette-choice]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.paletteChoice===palette)));
-  document.querySelectorAll('[data-color-mode]').forEach(el=>el.value=dark?'dark':'light');
-  document.querySelectorAll('[data-preview]').forEach(el=>{const c=palettes[el.dataset.preview];el.style.setProperty('--preview-bg',dark?`hsl(${c.hue} 16% 10%)`:`hsl(${c.hue} 24% 94%)`);el.style.setProperty('--preview-card',dark?`hsl(${c.hue} 14% 22%)`:'#fff');el.style.setProperty('--preview-accent',dark?c.dark:c.light);});
+  const tokens = {
+    bg: m.bg, card: m.card, 'surface-2': m.s2, border: m.border, 'border-strong': m.bstrong,
+    text: m.text, muted: m.muted, primary: m.primary, 'primary-strong': m.strong, 'primary-soft': m.soft, 'on-primary': m.on,
+    'sidebar-bg': m.sb, 'sidebar-fg': m.muted,
+    'sidebar-hover': dark ? 'rgba(255,255,255,.05)' : 'rgba(9,9,11,.04)',
+    'sidebar-act': m.soft,
+    'input-bg': dark ? m.bg : '#ffffff', 'input-border': m.bstrong, 'input-dis': m.s2,
+    'code-bg': dark ? '#09090b' : '#18181b', 'code-fg': '#86efac',
+    danger: dark ? '#f87171' : '#dc2626', 'danger-strong': dark ? '#fca5a5' : '#b91c1c', 'danger-soft': dark ? 'rgba(248,113,113,.14)' : 'rgba(220,38,38,.09)',
+    ok: dark ? '#34d399' : '#16a34a', 'ok-soft': dark ? 'rgba(52,211,153,.14)' : 'rgba(22,163,74,.10)',
+    warn: dark ? '#fbbf24' : '#d97706', 'warn-soft': dark ? 'rgba(251,191,36,.14)' : 'rgba(217,119,6,.10)',
+    shadow: dark ? '0 1px 0 rgba(255,255,255,.03) inset, 0 6px 20px rgba(0,0,0,.28)' : '0 1px 2px rgba(9,9,11,.04), 0 2px 8px rgba(9,9,11,.03)',
+    'shadow-lg': dark ? '0 24px 64px rgba(0,0,0,.6)' : '0 20px 50px rgba(9,9,11,.14)'
+  };
+  Object.entries(tokens).forEach(([key, value]) => root.style.setProperty('--' + key, value));
+  const b = document.getElementById('darkBtn'); if (b) b.title = dark ? '切换浅色模式' : '切换深色模式';
+  document.querySelectorAll('[data-palette-choice]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.paletteChoice === palette)));
+  document.querySelectorAll('[data-color-mode]').forEach(el => el.value = dark ? 'dark' : 'light');
+  document.querySelectorAll('[data-preview]').forEach(el => {
+    const c = palettes[el.dataset.preview]; if (!c) return;
+    const cm = dark ? c.dark : c.light;
+    el.style.setProperty('--preview-bg', cm.bg);
+    el.style.setProperty('--preview-card', cm.card);
+    el.style.setProperty('--preview-accent', cm.primary);
+  });
 }
 function setPalette(id) { if(!Object.hasOwn(palettes,id))return; palette=id;localStorage.setItem('np_palette',id);applyTheme(); }
 function appearanceControls() {
@@ -988,8 +1051,13 @@ async function doChangePw() {
     }
   }
 }
-// 弹窗内回车触发第一个主按钮（排除 textarea/select/button 避免换行或选择时误提交）；ESC / 点遮罩关闭（强制改密时禁止关闭）
+// Ctrl+K / Cmd+K 全局命令面板；弹窗内回车触发第一个主按钮（排除 textarea/select/button）；ESC 关闭
 document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && token && !MUST_CHANGE_PWD) {
+    e.preventDefault();
+    openCmdPalette();
+    return;
+  }
   const tag = e.target && e.target.tagName;
   const cl = document.getElementById('confirmLayer');
   if (cl && !cl.classList.contains('hidden')) {
@@ -1000,12 +1068,59 @@ document.addEventListener('keydown', e => {
   const m = document.getElementById('modal');
   if (!m || m.classList.contains('hidden')) return;
   if (e.key === 'Enter' && tag !== 'TEXTAREA' && tag !== 'SELECT' && tag !== 'BUTTON') {
+    const cmdFirst = m.querySelector('.cmd-list .cmd-item');
+    if (cmdFirst) { cmdFirst.click(); return; }
     const btn = m.querySelector('.btnrow button:not(.secondary)');
     if (btn) btn.click();
   } else if (e.key === 'Escape' && !MUST_CHANGE_PWD) {
     closeModal();
   }
 });
+
+// ---- 全局命令面板 (Ctrl+K) ----
+let cmdActions = [];
+function openCmdPalette() {
+  cmdActions = [
+    { label: '运行概览', sub: '页面', run: () => navigate('/overview') },
+    { label: '节点管理（卡片视图）', sub: '页面', run: () => selectNodeHub('nodes') },
+    { label: '全部入站检索', sub: '页面', run: () => selectNodeHub('inbounds') },
+    { label: '订阅管理', sub: '页面', run: () => selectSubscriptionHub() },
+    { label: '证书管理', sub: '页面', run: () => selectCertificateHub() },
+    { label: '流量统计', sub: '页面', run: () => selectStats() },
+    { label: '预警通知', sub: '页面', run: () => selectNotifierHub() },
+    { label: '系统设置', sub: '页面', run: () => selectSettings() },
+    { label: '+ 添加节点', sub: '快捷操作', run: () => showCreateNode() },
+    { label: '+ 添加入站', sub: '快捷操作', run: () => showCreateInbound() },
+    { label: '+ 新建订阅', sub: '快捷操作', run: () => showCreateSub() },
+    { label: '+ 申请证书', sub: '快捷操作', run: () => showCreateCert() },
+    { label: '全部下发配置', sub: '快捷操作', run: () => syncAllNodes() },
+    { label: '切换深色 / 浅色模式', sub: '外观', run: () => { toggleDark(); renderSidebar(); } },
+    { label: '切换主题配色', sub: '外观', run: () => showAppearance() },
+    ...nodesData.map(n => ({ label: '节点 · ' + n.name + ' (' + n.address + ')', sub: n.status === 'online' ? '在线' : '离线', run: () => selectNode(n.id) })),
+    ...inboundCatalog.map(i => ({ label: '入站 · ' + inboundLabel(i) + ' · ' + i.protocol + ':' + i.port, sub: securityOf(i).toUpperCase(), run: () => selectInbound(i.id, i.node_id) })),
+    ...subsData.map(s => ({ label: '订阅 · ' + s.name, sub: formatName(s.format), run: () => selectSub(s.id) })),
+    ...certsData.map(c => ({ label: '证书 · ' + c.domain, sub: certStatusLabel(c.status), run: () => selectCert(c.id) })),
+  ];
+  setModal(
+    '<div class="cmd-input-wrap"><span class="muted">⌘</span><input id="cmd_q" placeholder="搜索节点、入站、订阅、证书或快捷操作…" oninput="renderCmdItems(this.value)" autocomplete="off"><span class="cmd-kbd">ESC</span></div>' +
+    '<div id="cmd_list" class="cmd-list"></div>',
+    'cmd-card'
+  );
+  renderCmdItems('');
+  const el = document.getElementById('cmd_q'); if (el) el.focus();
+}
+function renderCmdItems(q) {
+  q = (q || '').trim().toLowerCase();
+  const list = document.getElementById('cmd_list'); if (!list) return;
+  const matched = cmdActions.map((a, idx) => ({ ...a, idx })).filter(a => !q || a.label.toLowerCase().includes(q) || a.sub.toLowerCase().includes(q)).slice(0, 14);
+  if (!matched.length) { list.innerHTML = '<div class="empty compact">没有匹配的结果</div>'; return; }
+  list.innerHTML = matched.map(a => '<div class="cmd-item" onclick="runCmdAction(' + a.idx + ')"><b>' + esc(a.label) + '</b><span>' + esc(a.sub) + '</span></div>').join('');
+}
+function runCmdAction(idx) {
+  const act = cmdActions[idx];
+  hideModal();
+  if (act && act.run) act.run();
+}
 document.getElementById('modal').addEventListener('click', e => {
   if (e.target === e.currentTarget && !MUST_CHANGE_PWD) closeModal();
 });
@@ -1044,6 +1159,11 @@ const NAV_ICONS = {
   certs: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/><path d="M9 12l2 2 4-4"/></svg>',
   stats: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>',
   notifiers: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+  palette: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><path d="M12 16a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2z"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  key: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5 19 11"/></svg>',
+  logout: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
   settings: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
 };
 let sbNodesOpen = null; // null=按节点数自动决定（<=12默认展开）
@@ -1077,23 +1197,47 @@ function renderSidebar() {
     }).join('') + '</div>';
   }
   const expandBtn = nodesData.length ? '<button class="sb-toggle" onclick="toggleSbNodes(event)" title="' + (showQuickNodes ? '收起节点列表' : '展开节点列表') + '">' + (showQuickNodes ? '▾' : '▸') + '</button>' : '';
-  let h = '<div class="sb-head">核心导航</div>' +
-    navItem(!sel.type, NAV_ICONS.overview, '运行概览', '', 'selectOverview()') +
-    '<div class="ti ' + (inNodeSection && !actNid ? 'active' : '') + '" onclick="selectNodeHub()"><span class="nav-ic">' + NAV_ICONS.nodes + '</span><span class="lbl">节点管理</span><span class="nav-count">' + online + '/' + nodesData.length + '</span>' + expandBtn + '</div>' +
-    nodeTreeHtml +
-    navItem((sel.type === 'resources' && sel.section !== 'certificates') || sel.type === 'sub', NAV_ICONS.subs, '订阅管理', subsData.length, 'selectSubscriptionHub()') +
-    navItem((sel.type === 'resources' && sel.section === 'certificates') || sel.type === 'cert', NAV_ICONS.certs, '证书管理', certsData.length, 'selectCertificateHub()') +
-    '<div class="sb-head">运维管理</div>' +
-    navItem(sel.type === 'stats', NAV_ICONS.stats, '流量统计', '', 'selectStats()') +
-    navItem(sel.type === 'notifiers' || sel.type === 'notifier', NAV_ICONS.notifiers, '预警通知', notifData.length, 'selectNotifierHub()') +
-    navItem(sel.type === 'settings', NAV_ICONS.settings, '系统设置', '', 'selectSettings()') +
-    '<div class="sidebar-foot">' +
-      '<div class="sf-row"><span>在线节点</span><b>' + online + ' / ' + nodesData.length + '</b></div>' +
-      '<div class="sf-row"><span>已启用入站</span><b>' + inboundCatalog.filter(x=>x.enabled).length + ' / ' + inboundCatalog.length + '</b></div>' +
-      '<div class="sf-row"><span>待下发配置</span><b class="' + (pendingDeploys ? 'warn' : '') + '">' + pendingDeploys + '</b></div>' +
+  sb.innerHTML =
+    '<div class="sb-top">' +
+      '<a class="sb-brand" href="#/overview" onclick="if(token) navigate(\'/overview\'); return false;">' +
+        '<img src="logo.png" alt="">' +
+        '<span class="sb-brand-name">NodePilot</span>' +
+        '<span class="sb-brand-ver">v1.3</span>' +
+      '</a>' +
+      '<button type="button" class="cmd-trigger" onclick="openCmdPalette()"><span>快速跳转或搜索…</span><span class="cmd-kbd">⌘K</span></button>' +
+    '</div>' +
+    '<div class="sb-scroll">' +
+      '<div class="sb-head">核心导航</div>' +
+      navItem(!sel.type, NAV_ICONS.overview, '运行概览', '', 'selectOverview()') +
+      '<div class="ti ' + (inNodeSection && !actNid ? 'active' : '') + '" onclick="selectNodeHub()"><span class="nav-ic">' + NAV_ICONS.nodes + '</span><span class="lbl">节点管理</span><span class="nav-count">' + online + '/' + nodesData.length + '</span>' + expandBtn + '</div>' +
+      nodeTreeHtml +
+      navItem((sel.type === 'resources' && sel.section !== 'certificates') || sel.type === 'sub', NAV_ICONS.subs, '订阅管理', subsData.length, 'selectSubscriptionHub()') +
+      navItem((sel.type === 'resources' && sel.section === 'certificates') || sel.type === 'cert', NAV_ICONS.certs, '证书管理', certsData.length, 'selectCertificateHub()') +
+      '<div class="sb-head">运维管理</div>' +
+      navItem(sel.type === 'stats', NAV_ICONS.stats, '流量统计', '', 'selectStats()') +
+      navItem(sel.type === 'notifiers' || sel.type === 'notifier', NAV_ICONS.notifiers, '预警通知', notifData.length, 'selectNotifierHub()') +
+      navItem(sel.type === 'settings', NAV_ICONS.settings, '系统设置', '', 'selectSettings()') +
+    '</div>' +
+    '<div class="sb-dock">' +
+      '<div class="sb-dock-stats">' +
+        '<div class="sb-stat-pill"><span>在线</span><b class="' + (online === nodesData.length && nodesData.length ? 'ok' : '') + '">' + online + '/' + nodesData.length + '</b></div>' +
+        '<div class="sb-stat-pill clickable" onclick="syncAllNodes()" title="点击批量下发已启用节点"><span>待下发</span><b id="deployStatus" class="' + (pendingDeploys ? 'warn' : '') + '">' + pendingDeploys + '</b></div>' +
+      '</div>' +
+      '<div class="sb-dock-row">' +
+        '<label class="chk"><input type="checkbox" id="autoSyncChk" ' + (autoSync ? 'checked' : '') + ' onchange="setAutoSync(this.checked)"> 自动下发</label>' +
+        '<div style="display:flex;gap:4px">' +
+          '<button type="button" class="icon-btn" onclick="showAppearance()" title="主题配色">' + NAV_ICONS.palette + '</button>' +
+          '<button type="button" class="icon-btn" id="darkBtn" onclick="toggleDark();renderSidebar()" title="' + (dark ? '切换浅色' : '切换深色') + '">' + (dark ? NAV_ICONS.sun : NAV_ICONS.moon) + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sb-dock-row">' +
+        '<div class="sb-user"><span class="sb-avatar">A</span><div class="sb-user-meta"><b id="who">admin</b><span id="refreshStatus">已连接</span></div></div>' +
+        '<div style="display:flex;gap:4px">' +
+          '<button type="button" class="icon-btn" onclick="showChangePw()" title="修改密码">' + NAV_ICONS.key + '</button>' +
+          '<button type="button" class="icon-btn" onclick="logout()" title="退出登录">' + NAV_ICONS.logout + '</button>' +
+        '</div>' +
+      '</div>' +
     '</div>';
-  sb.innerHTML = h;
-  const hb = document.getElementById('hbStatus'); if (hb) hb.textContent = online + '/' + nodesData.length;
   persistDeployState();
 }
 function navItem(active, icon, label, count, fn) {
@@ -1126,7 +1270,7 @@ async function applyRoute() {
   const route = parseRoute(), p = route.parts, id = +(p[1] || 0);
   activeRouteKey = routeKey();
   closeSidebarOnMobile();
-  document.getElementById('headerRight').classList.remove('mobile-open');
+  const hr = document.getElementById('headerRight'); if (hr) hr.classList.remove('mobile-open');
   if (p[0] === 'overview') sel = { type:null, id:null, parentId:null };
   else if (p[0] === 'nodes' && id) { sel = { type:'node', id, parentId:null }; await ensureInbounds(id); }
   else if (p[0] === 'nodes') { nodeHubTab = (route.query.get('tab') === 'inbounds') ? 'inbounds' : 'nodes'; sel = { type:'nodes', id:null, parentId:null }; }
@@ -1241,19 +1385,70 @@ function renderMain() {
 function setLoading(tip) { document.getElementById('main').innerHTML = '<div class="loading"><span class="spinner"></span><span>' + (tip || '加载中…') + '</span></div>'; }
 function renderWelcome() {
   const online = nodesData.filter(n => n.status === 'online').length;
-  const clients = Object.values(clientsCache).reduce((n, a) => n + (a || []).length, 0);
+  const totalNodes = nodesData.length;
+  const onlinePct = totalNodes ? Math.round(online * 100 / totalNodes) : 0;
   const monthTraffic = (statsData && statsData.nodes || []).reduce((n,x)=>n+(+x.up||0)+(+x.down||0),0);
+  const todayTraffic = statsData && statsData.today ? ((+statsData.today.up||0)+(+statsData.today.down||0)) : 0;
   const certIssues = certsData.filter(c => ['failed','expired','error'].includes((c.status||'').toLowerCase()) || (c.expires_at && new Date(c.expires_at).getTime() < Date.now()+30*86400000)).length;
   const offline = nodesData.filter(n=>n.status !== 'online').length;
-  const attention = offline + certIssues;
-  let h = pageHead('总览', '运行概览', '查看节点、入站和流量的整体运行情况。', '<button class="secondary small" onclick="refreshDashboard()">刷新数据</button><button class="small" onclick="syncAllNodes()">全部下发</button>') +
-    '<div class="telemetry-grid compact">' + telemetry('在线节点', online + '<small> / ' + nodesData.length + '</small>', offline ? offline + ' 个节点未在线' : '节点心跳正常', offline ? 'amber' : 'green') +
-    telemetry('本月流量', statsData ? fmtBytes(monthTraffic) : '—', '按 UTC 月统计', '') +
-    telemetry('待关注资源', attention, attention ? offline + ' 节点 · ' + certIssues + ' 证书' : '暂无已知异常', attention ? 'amber' : 'green') + '</div>' +
-    '<div class="dash-grid"><div class="dash-stack">' +
-    '<div class="card"><h2>节点运行状态</h2>' + worldMapMarkup() + '<div class="section-gap">' + fleetRows(nodesData.slice().sort((a,b)=>(a.status==='online'?1:0)-(b.status==='online'?1:0))) + '</div></div></div>' +
-    '<div class="dash-stack"><div class="card"><h2>近 30 天流量</h2>' + trafficLineChart(statsData && statsData.daily) + '<div class="btnrow"><button class="secondary small" onclick="selectStats()">查看流量统计</button></div></div>' +
-    '<div class="card"><h2>待处理事项</h2>' + attentionRows(offline, certIssues) + '</div></div></div>';
+  const located = nodesData.filter(n => nodeCoords(n)).length;
+  const unlocated = totalNodes - located;
+
+  const sortedNodes = nodesData.slice().sort((a,b)=>(a.status==='online'?1:0)-(b.status==='online'?1:0));
+  const quickNodesHtml = sortedNodes.length
+    ? sortedNodes.slice(0, 6).map(n => {
+        const ins = (inboundsCache[n.id] || []).length;
+        return '<div class="compact-row" onclick="selectNode(' + n.id + ')">' +
+          '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+            '<span class="dot ' + dotOf(n) + '"></span>' +
+            '<div style="min-width:0"><b style="display:block;font-size:13.5px">' + esc(n.name) + '</b><span class="muted">' + esc(regionLabel(n)) + ' · ' + ins + ' 个入站</span></div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px">' + deployPill(n.id) + onlinePill(n) + '</div>' +
+        '</div>';
+      }).join('')
+    : '<div class="empty compact">暂无节点，点击右上角「+ 添加节点」开始。</div>';
+
+  const alertsHtml = (!offline && !certIssues)
+    ? '<div class="muted" style="padding:8px 0">全部节点与证书状态正常，暂无待处理告警。</div>'
+    : (offline ? '<div class="attention-row"><div><b>' + offline + ' 个节点离线</b><div class="muted">检查 agent 心跳或网络连通性</div></div><button class="secondary small" onclick="selectNodeHub()">排查</button></div>' : '') +
+      (certIssues ? '<div class="attention-row"><div><b>' + certIssues + ' 个证书需关注</b><div class="muted">签发失败或 30 天内到期</div></div><button class="secondary small" onclick="selectCertificateHub()">查看</button></div>' : '');
+
+  const h =
+    pageHead('Mission Control', '运行概览', '实时掌握全球节点分布、集群健康度与近 30 天流量趋势。',
+      '<button class="secondary small" onclick="refreshDashboard()">刷新</button>' +
+      '<button class="secondary small" onclick="syncAllNodes()">全部下发</button>' +
+      '<button class="small" onclick="showCreateNode()">+ 添加节点</button>') +
+    '<div class="bento-top">' +
+      '<div class="card bento-map-card" style="margin:0">' +
+        '<div class="bento-map-overlay">' +
+          '<span class="glass-pill"><span class="dot on"></span>在线 ' + online + '</span>' +
+          (offline ? '<span class="glass-pill"><span class="dot off"></span>离线 ' + offline + '</span>' : '') +
+          (unlocated ? '<span class="glass-pill">未定位 ' + unlocated + '</span>' : '') +
+        '</div>' +
+        '<div id="worldMap" class="world-map" role="application" aria-label="可缩放的节点全球分布地图"><div class="empty compact">正在加载地图…</div></div>' +
+      '</div>' +
+      '<div class="bento-stack">' +
+        '<div class="hero-stat">' +
+          '<div class="hero-stat-top"><span>集群在线率</span><span class="pill ' + (offline ? 'warn' : 'ok') + '">' + onlinePct + '%</span></div>' +
+          '<div class="hero-stat-val">' + online + '<small> / ' + totalNodes + ' 节点</small></div>' +
+          '<div class="mbar" style="margin:8px 0 6px"><div class="mbar-fill ' + (offline ? 'warn' : '') + '" style="width:' + onlinePct + '%"></div></div>' +
+          '<div class="hero-stat-sub">已启用入站 ' + inboundCatalog.filter(x=>x.enabled).length + ' 个 · 订阅 ' + subsData.length + ' 组</div>' +
+        '</div>' +
+        '<div class="hero-stat">' +
+          '<div class="hero-stat-top"><span>当月总流量</span><span class="badge blue">UTC 月</span></div>' +
+          '<div class="hero-stat-val">' + (statsData ? fmtBytes(monthTraffic) : '—') + '</div>' +
+          '<div class="hero-stat-sub">今日流量 ' + (statsData ? fmtBytes(todayTraffic) : '—') + '</div>' +
+        '</div>' +
+        '<div class="hero-stat">' +
+          '<div class="hero-stat-top" style="margin-bottom:8px"><span>待处理事项</span><span class="pill ' + ((offline+certIssues) ? 'warn' : 'ok') + '">' + (offline + certIssues) + '</span></div>' +
+          alertsHtml +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="bento-bottom">' +
+      '<div class="card" style="margin:0"><div class="card-head"><h2>近 30 天流量趋势</h2><button class="secondary small" onclick="selectStats()">完整报表 →</button></div>' + trafficLineChart(statsData && statsData.daily) + '</div>' +
+      '<div class="card" style="margin:0"><div class="card-head"><h2>节点速览</h2><button class="secondary small" onclick="selectNodeHub()">全部节点 →</button></div>' + quickNodesHtml + '</div>' +
+    '</div>';
   document.getElementById('main').innerHTML = h;
   drawWorldMap();
 }
@@ -1270,28 +1465,84 @@ function worldMapMarkup() {
   const unlocated = nodesData.length - located;
   return '<div id="worldMap" class="world-map" role="application" aria-label="可缩放的节点全球分布地图"><div class="empty compact">正在加载地图…</div><div class="map-tools" aria-label="地图控制"><button type="button" onclick="mapZoomBy(1.5)" aria-label="放大地图">+</button><button type="button" onclick="mapZoomBy(0.67)" aria-label="缩小地图">−</button><button type="button" onclick="resetWorldMap()" aria-label="重置地图" title="重置视图">⌂</button></div><div class="map-hint">滚轮缩放 · 拖拽移动</div></div><div class="map-legend"><span class="key"><i class="swatch"></i>在线</span><span class="key"><i class="swatch offline"></i>离线</span><span class="key"><i class="swatch mixed"></i>同区域多节点</span>' + (unlocated ? '<span class="map-unlocated">' + unlocated + ' 个节点暂无区域坐标</span>' : '') + '</div>';
 }
-let worldMapSvg=null, worldMapZoom=null;
+let worldMapSvg=null, worldMapZoom=null, worldTopoCache=null, mapMarkerGroups={};
 function mapZoomBy(factor) { if(worldMapSvg&&worldMapZoom) worldMapSvg.transition().duration(220).call(worldMapZoom.scaleBy,factor); }
 function resetWorldMap() { if(worldMapSvg&&worldMapZoom) worldMapSvg.transition().duration(260).call(worldMapZoom.transform,d3.zoomIdentity); }
+function showMapTip(key, evt) {
+  const root = document.getElementById('worldMap');
+  const tip = document.getElementById('worldMapTip');
+  const g = mapMarkerGroups[key];
+  if (!root || !tip || !g) return;
+  const rect = root.getBoundingClientRect();
+  const x = evt ? (evt.clientX - rect.left) : g.x;
+  const y = evt ? (evt.clientY - rect.top) : g.y;
+  const lines = g.nodes.slice(0, 4).map(n => {
+    const ins = (inboundsCache[n.id] || []).length;
+    return '<div><b>' + esc(n.name) + '</b> · ' + (n.status === 'online' ? '<span class="ok">在线</span>' : '<span class="off">离线</span>') + '<div class="mt-sub">' + esc(regionLabel(n)) + ' · ' + ins + ' 入站 · ' + esc(n.address) + '</div></div>';
+  }).join('') + (g.nodes.length > 4 ? '<div class="mt-sub">另有 ' + (g.nodes.length - 4) + ' 个节点</div>' : '');
+  tip.innerHTML = lines;
+  tip.style.left = Math.max(80, Math.min(rect.width - 80, x)) + 'px';
+  tip.style.top = Math.max(54, y) + 'px';
+  tip.classList.add('show');
+}
+function hideMapTip() { const tip = document.getElementById('worldMapTip'); if (tip) tip.classList.remove('show'); }
 async function drawWorldMap() {
   const root = document.getElementById('worldMap');
   if (!root || !window.d3 || !window.topojson) return;
-  const width = Math.max(320, root.clientWidth || 640), height = Math.round(width / 2);
+  const width = Math.max(420, root.clientWidth || 720);
+  const height = Math.max(350, root.clientHeight || Math.round(width * 0.52));
   try {
-    const world = await fetch('/land-110m.json').then(r => r.json());
-    const land = topojson.feature(world, world.objects.land);
-    const projection = d3.geoNaturalEarth1().fitExtent([[14,14],[width-14,height-14]], land);
+    if (!worldTopoCache) worldTopoCache = await fetch('/land-110m.json').then(r => r.json());
+    const land = topojson.feature(worldTopoCache, worldTopoCache.objects.land);
+    // 裁掉南极洲（lat < -56）并采用清爽的 Equirectangular 投影，让有人类活动的大陆铺满画布
+    const clipFrame = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-170,-56],[179,-56],[179,78],[-170,78],[-170,-56]]] } };
+    const projection = d3.geoEquirectangular().fitExtent([[18, 22], [width - 18, height - 16]], clipFrame);
     const path = d3.geoPath(projection);
     const groups = {};
-    nodesData.forEach(n => { const c = nodeCoords(n); if (!c) return; const p = projection(c); if (!p) return; const key = p.map(v => Math.round(v / 8)).join(':'); (groups[key] ||= { x:p[0], y:p[1], nodes:[] }).nodes.push(n); });
-    const sphere={type:'Sphere'}, graticule=d3.geoGraticule10();
-    let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="节点全球分布"><g class="map-viewport"><path class="map-ocean" d="'+path(sphere)+'"/><path class="map-grid" d="'+path(graticule)+'"/><path class="map-land" d="' + path(land) + '"/></g><g class="map-markers">';
-    for (const g of Object.values(groups)) { const online=g.nodes.filter(n=>n.status==='online').length, cls=online===g.nodes.length?'online':online?'mixed':'offline'; const label=g.nodes.length>1?String(g.nodes.length):g.nodes[0].name; const tip=g.nodes.map(n=>n.name+'（'+(n.status==='online'?'在线':'离线')+'）').join('、'); const first=g.nodes[0]; svg += '<g class="map-marker '+cls+'" data-x="'+g.x.toFixed(2)+'" data-y="'+g.y.toFixed(2)+'" transform="translate('+g.x.toFixed(2)+' '+g.y.toFixed(2)+')" tabindex="0" role="button" onclick="selectNode('+first.id+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectNode('+first.id+')}" aria-label="'+esc(tip)+'"><title>'+esc(tip)+'</title><circle class="map-halo" r="9"/><circle class="map-dot" r="5"/><text y="-12">'+esc(label)+'</text></g>'; }
-    svg += '</g></svg><div class="map-tools" aria-label="地图控制"><button type="button" onclick="mapZoomBy(1.5)" aria-label="放大地图">+</button><button type="button" onclick="mapZoomBy(0.67)" aria-label="缩小地图">−</button><button type="button" onclick="resetWorldMap()" aria-label="重置地图" title="重置视图">⌂</button></div><div class="map-hint">滚轮缩放 · 拖拽移动</div>'; root.innerHTML = svg;
-    worldMapSvg=d3.select(root).select('svg');
-    const viewport=worldMapSvg.select('.map-viewport'), markers=worldMapSvg.selectAll('.map-marker');
-    worldMapZoom=d3.zoom().scaleExtent([1,8]).translateExtent([[-width*.35,-height*.35],[width*1.35,height*1.35]]).on('zoom',event=>{ const t=event.transform;viewport.attr('transform',t);markers.attr('transform',function(){return 'translate('+t.applyX(+this.dataset.x)+' '+t.applyY(+this.dataset.y)+')';}); });
-    worldMapSvg.call(worldMapZoom).on('dblclick.zoom',null);
+    nodesData.forEach(n => {
+      const c = nodeCoords(n); if (!c) return;
+      const p = projection(c); if (!p) return;
+      const key = p.map(v => Math.round(v / 10)).join(':');
+      (groups[key] ||= { key, x: p[0], y: p[1], nodes: [] }).nodes.push(n);
+    });
+    mapMarkerGroups = groups;
+    const landPath = path(land);
+    const groupList = Object.values(groups);
+
+    let svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="节点全球分布">' +
+      '<defs>' +
+        '<pattern id="npPureDots" width="6" height="6" patternUnits="userSpaceOnUse"><circle class="map-dot-fill" cx="3" cy="3" r="1.45"/></pattern>' +
+      '</defs>' +
+      '<g class="map-viewport">' +
+        '<path d="' + landPath + '" fill="url(#npPureDots)"/>' +
+      '</g><g class="map-markers">';
+
+    for (const g of groupList) {
+      const online = g.nodes.filter(n => n.status === 'online').length;
+      const cls = online === g.nodes.length ? 'online' : online ? 'mixed' : 'offline';
+      const label = g.nodes.length > 1 ? (g.nodes[0].name + ' +' + (g.nodes.length - 1)) : g.nodes[0].name;
+      const first = g.nodes[0];
+      svg += '<g class="map-marker ' + cls + '" data-x="' + g.x.toFixed(2) + '" data-y="' + g.y.toFixed(2) + '" transform="translate(' + g.x.toFixed(2) + ' ' + g.y.toFixed(2) + ')" tabindex="0" role="button" ' +
+        'onclick="selectNode(' + first.id + ')" onmouseenter="showMapTip(\'' + g.key + '\',event)" onmousemove="showMapTip(\'' + g.key + '\',event)" onmouseleave="hideMapTip()" ' +
+        'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();selectNode(' + first.id + ')}">' +
+        '<circle class="map-halo" r="11"/>' +
+        '<circle class="map-dot" r="4.5"/>' +
+        '<text class="map-tag-txt" y="-12">' + esc(label) + '</text>' +
+      '</g>';
+    }
+    svg += '</g></svg>' +
+      '<div id="worldMapTip" class="map-tooltip"></div>' +
+      '<div class="map-tools" aria-label="地图控制"><button type="button" onclick="mapZoomBy(1.5)" aria-label="放大地图">+</button><button type="button" onclick="mapZoomBy(0.67)" aria-label="缩小地图">−</button><button type="button" onclick="resetWorldMap()" aria-label="重置地图" title="重置视图">⌂</button></div>' +
+      '<div class="map-hint">滚轮缩放 · 拖拽移动 · 点击节点进入管理</div>';
+    root.innerHTML = svg;
+    worldMapSvg = d3.select(root).select('svg');
+    const viewport = worldMapSvg.select('.map-viewport'), markers = worldMapSvg.selectAll('.map-marker');
+    worldMapZoom = d3.zoom().scaleExtent([1, 8]).translateExtent([[-width * .3, -height * .3], [width * 1.3, height * 1.3]]).on('zoom', event => {
+      const t = event.transform;
+      viewport.attr('transform', t);
+      markers.attr('transform', function () { return 'translate(' + t.applyX(+this.dataset.x) + ' ' + t.applyY(+this.dataset.y) + ')'; });
+    });
+    worldMapSvg.call(worldMapZoom).on('dblclick.zoom', null);
     hydrateMissingMapCoords();
   } catch (e) { root.innerHTML = '<div class="empty compact">地图数据加载失败</div>'; }
 }
@@ -1327,23 +1578,35 @@ function trafficLineChart(daily) {
   const labels=ds.map((d,i)=>{if(i!==0&&i!==ds.length-1&&i!==Math.floor((ds.length-1)/2))return '';return '<text x="'+x(i).toFixed(1)+'" y="'+(H-7)+'" text-anchor="middle">'+esc((d.date||'').slice(5))+'</text>';}).join('');
   return '<svg class="traffic-line" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="近 30 天总流量曲线">'+grid+'<line class="axis" x1="'+L+'" x2="'+(L+iw)+'" y1="'+(T+ih)+'" y2="'+(T+ih)+'"/><path class="area-total" d="'+area+'"/><path class="line-total" d="'+line+'"/>'+points+labels+'</svg><div class="traffic-legend"><span><i></i>总流量（入站 + 出站）</span></div>';
 }
-function fleetRows(ns) {
-  if (!ns.length) return '<div class="empty">暂无节点，点击右上角「添加节点」开始部署。</div>';
-  return ns.map(n => {
+function nodeCardsMarkup(ns) {
+  if (!ns.length) return '<div class="card"><div class="empty">暂无受管节点，点击右上角「+ 添加节点」注册第一台节点。</div></div>';
+  return '<div class="node-grid" data-list="nodes-list">' + ns.map(n => {
     const online = n.status === 'online';
     const heartbeat = n.last_heartbeat ? new Date(n.last_heartbeat).toLocaleString() : '尚未上报';
     const region = regionLabel(n);
     const ins = inboundsCache[n.id] || [];
     const cliCount = ins.reduce((acc, inb) => acc + ((clientsCache[inb.id] || []).length), 0);
-    const proxySummary = ins.length + ' 入站 · ' + cliCount + ' 客户端';
-    return '<div class="fleet-row" data-search-row>' +
-      '<span><span class="node-title"><span class="dot ' + dotOf(n) + '"></span>' + esc(n.name) + (!n.enabled ? ' <span class="badge warn">已停用</span>' : '') + '</span><span class="node-region">' + esc(region) + ' · ' + esc(n.address) + '</span></span>' +
-      '<span><span class="pill ' + (online ? 'ok' : 'off') + '">' + (online ? '在线' : '离线') + '</span></span>' +
-      '<span class="muted">' + esc(proxySummary) + '</span>' +
-      '<span><span class="muted" style="font-size:11px">最近心跳</span><br><code>' + esc(heartbeat) + '</code></span>' +
-      '<span>' + deployPill(n.id) + '</span>' +
-      '<button class="secondary small" onclick="selectNode(' + n.id + ')">管理</button></div>';
-  }).join('');
+    const chips = ins.slice(0, 4).map(inb =>
+      '<span class="proto-chip"><b>' + esc((inb.protocol || '?').toUpperCase()) + '</b>:' + inb.port + (securityOf(inb) === 'reality' ? ' · R' : (securityOf(inb) === 'tls' ? ' · TLS' : '')) + '</span>'
+    ).join('') + (ins.length > 4 ? '<span class="proto-chip">+' + (ins.length - 4) + ' 更多</span>' : '');
+    return '<div class="node-card" data-search-row>' +
+      '<div class="nc-head">' +
+        '<div style="min-width:0">' +
+          '<div class="nc-title"><span class="dot ' + dotOf(n) + '"></span><span>' + esc(n.name) + '</span>' + (!n.enabled ? '<span class="badge warn">已停用</span>' : '') + '</div>' +
+          '<div class="nc-sub"><span>' + esc(region) + '</span><span>·</span><span class="mono">' + esc(n.address) + '</span></div>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">' + onlinePill(n) + deployPill(n.id) + '</div>' +
+      '</div>' +
+      '<div class="nc-chips">' + (chips || '<span class="muted">暂未配置代理入站</span>') + '</div>' +
+      '<div class="nc-foot">' +
+        '<div><b>' + ins.length + '</b> 入站 · <b>' + cliCount + '</b> 客户端<div style="font-size:11px;margin-top:2px">心跳 ' + esc(heartbeat) + '</div></div>' +
+        '<div class="nc-actions">' +
+          (n.enabled ? '<button class="secondary small" onclick="withBusy(this, () => syncNode(' + n.id + '))">下发</button>' : '') +
+          '<button class="small" onclick="selectNode(' + n.id + ')">管理 →</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('') + '</div>';
 }
 function attentionRows(offline, certIssues) { if (!offline && !certIssues) return '<div class="empty compact">暂无已知异常</div>'; let h=''; if(offline) h+='<div class="attention-row"><span>离线或未上报节点</span><span class="pill off">'+offline+'</span><button class="secondary small" onclick="selectNodeHub()">查看</button></div>'; if(certIssues) h+='<div class="attention-row"><span>失败或 30 天内到期证书</span><span class="pill warn">'+certIssues+'</span><button class="secondary small" onclick="selectCertificateHub()">查看</button></div>'; return h; }
 async function loadOverviewStats() { const d=await api('GET','/stats/overview'); if(d){statsData=d;if(!sel.type)renderWelcome();} }
@@ -1391,18 +1654,12 @@ function renderNodeHub() {
     return;
   }
 
-  let h = pageHead('节点与代理', '节点管理', '按节点管理代理入站、客户端与配置下发；切换到「全部入站检索」可跨节点排查端口。',
-      '<button class="secondary small" onclick="loadNodes()">刷新状态</button><button class="secondary small" onclick="syncAllNodes()">全部下发</button><button class="small" onclick="showCreateNode()">添加节点</button>') +
-    '<div class="telemetry-grid compact">' +
-      telemetry('在线节点', online + '<small> / ' + nodesData.length + '</small>', '心跳正常节点', 'green') +
-      telemetry('已启用入站', enabledInb + '<small> / ' + inboundCatalog.length + '</small>', '跨全部节点汇总', '') +
-      telemetry('待下发配置', pending, pending ? '存在未应用修改' : '配置已同步', pending ? 'amber' : 'green') +
-    '</div>' +
+  let h = pageHead('Nodes & Inbounds', '节点管理', '以卡片方式查看每台节点的入站协议、在线状态与客户端规模；可随时切到「全部入站检索」跨节点排查。',
+      '<button class="secondary small" onclick="loadNodes()">刷新</button><button class="secondary small" onclick="syncAllNodes()">全部下发</button><button class="small" onclick="showCreateNode()">+ 添加节点</button>') +
     tabBar +
-    '<div class="card"><h2>受管节点</h2>' +
-      listToolbar('nodes-list', '搜索节点名称、地址、区域或状态…', nodesData.length) +
-      '<div data-list="nodes-list">' + fleetRows(nodesData) + '</div>' +
-      '<div class="filtered-empty" data-filter-empty="nodes-list">没有匹配的节点</div></div>';
+    listToolbar('nodes-list', '搜索节点名称、IP、区域、协议或端口…', nodesData.length) +
+    nodeCardsMarkup(nodesData) +
+    '<div class="filtered-empty" data-filter-empty="nodes-list">没有匹配的节点</div>';
   document.getElementById('main').innerHTML = h;
   restoreListFilter('nodes-list');
 }
@@ -1410,10 +1667,25 @@ function renderInboundHub() { nodeHubTab = 'inbounds'; renderNodeHub(); }
 function renderResourceHub() {
   const section = sel.section === 'certificates' ? 'certificates' : 'subscriptions';
   const subCards=subsData.map(s=>'<div class="resource-card" data-search-row><span class="badge blue">'+formatName(s.format)+'</span><h3>'+esc(s.name)+'</h3><code>'+((s.mode==='acl4ssr'||s.mode==='acl4ssr_online')?'已启用 ACL4SSR 规则':'直连配置')+'</code><div class="btnrow"><button class="secondary small" onclick="copyText(location.origin+\'/api/v1/sub/'+s.token+'\')">复制链接</button><button class="secondary small" onclick="showSubscriptionQr('+s.id+')">二维码</button><button class="secondary small" onclick="selectSub('+s.id+')">管理</button></div></div>').join('');
-  const certRows=certsData.map(c=>'<tr data-search-row><td><b>'+esc(c.domain)+'</b></td><td>'+certPill(c)+'</td><td>'+esc((c.expires_at||'').replace('T',' ').slice(0,10)||'—')+'</td><td>'+(c.auto_renew?'<span class="pill ok">自动</span>':'<span class="pill warn">手动</span>')+'</td><td><button class="secondary small" onclick="selectCert('+c.id+')">管理</button></td></tr>').join('');
+  const certCards = certsData.map(c => {
+    const expMs = c.expires_at ? new Date(c.expires_at).getTime() : 0;
+    const daysLeft = expMs ? Math.ceil((expMs - Date.now()) / 86400000) : null;
+    const pct = daysLeft === null ? 0 : Math.max(0, Math.min(100, Math.round(daysLeft * 100 / 90)));
+    const barCls = daysLeft !== null && daysLeft <= 0 ? 'danger' : (daysLeft !== null && daysLeft <= 30 ? 'warn' : '');
+    return '<div class="resource-card" data-search-row>' +
+      '<div class="rc-top">' + certPill(c) + (c.auto_renew ? '<span class="badge blue">自动续签</span>' : '<span class="badge">手动</span>') + '</div>' +
+      '<h3>' + esc(c.domain) + '</h3>' +
+      '<div class="muted">' + (daysLeft !== null ? (daysLeft > 0 ? '剩余 ' + daysLeft + ' 天（到期 ' + esc((c.expires_at || '').slice(0, 10)) + '）' : '已过期') : '暂无到期时间') + '</div>' +
+      '<div class="mbar"><div class="mbar-fill ' + barCls + '" style="width:' + pct + '%"></div></div>' +
+      '<div class="btnrow">' +
+        '<button class="secondary small" onclick="withBusy(this, () => renewCert(' + c.id + '))">续签</button>' +
+        '<button class="secondary small" onclick="withBusy(this, () => distributeCert(' + c.id + '))">分发</button>' +
+        '<button class="small" onclick="selectCert(' + c.id + ')">详情 →</button>' +
+      '</div></div>';
+  }).join('');
   let body='';
-  if(section==='subscriptions') body='<div class="card"><h2>订阅分组</h2>'+listToolbar('subscriptions-list','搜索订阅名称、格式或规则…',subsData.length)+'<div class="resource-grid" data-list="subscriptions-list">'+(subCards||'<div class="resource-card"><h3>暂无订阅分组</h3><code>创建第一个订阅分组</code></div>')+'</div><div class="filtered-empty" data-filter-empty="subscriptions-list">没有匹配的订阅</div></div>';
-  else body='<div class="card"><h2>证书列表</h2>'+listToolbar('certificates-list','搜索域名、状态或续签方式…',certsData.length)+'<div class="tblwrap"><table class="tbl"><thead><tr><th>域名</th><th>状态</th><th>到期</th><th>自动续签</th><th></th></tr></thead><tbody data-list="certificates-list">'+(certRows||'<tr><td colspan="5" class="empty">暂无证书</td></tr>')+'</tbody></table><div class="filtered-empty" data-filter-empty="certificates-list">没有匹配的证书</div></div></div>';
+  if(section==='subscriptions') body=listToolbar('subscriptions-list','搜索订阅名称、格式或规则…',subsData.length)+'<div class="resource-grid" data-list="subscriptions-list">'+(subCards||'<div class="card"><div class="empty">暂无订阅分组，点击右上角「+ 新建订阅」创建。</div></div>')+'</div><div class="filtered-empty" data-filter-empty="subscriptions-list">没有匹配的订阅</div>';
+  else body=listToolbar('certificates-list','搜索域名、状态或续签方式…',certsData.length)+'<div class="resource-grid" data-list="certificates-list">'+(certCards||'<div class="card"><div class="empty">暂无托管证书，点击右上角「+ 申请证书」通过 Cloudflare DNS-01 签发。</div></div>')+'</div><div class="filtered-empty" data-filter-empty="certificates-list">没有匹配的证书</div>';
   const certIssues=certsData.filter(c=>['failed','expired','error'].includes((c.status||'').toLowerCase())||(c.expires_at&&new Date(c.expires_at).getTime()<Date.now()+30*86400000)).length;
   const metrics=section==='subscriptions'
     ? telemetry('订阅分组',subsData.length,'已配置分组','')+telemetry('已启用',subsData.filter(s=>s.enabled).length,'可公开获取','green')+telemetry('规则模式',subsData.filter(s=>s.mode&&s.mode!=='none').length,'启用路由规则','')
@@ -1622,11 +1894,17 @@ async function renderNodeDetail(id) {
   } else {
     tabBody =
       '<div class="card">' +
-      '<div class="card-head"><h2>配置下发记录</h2><div class="btnrow" style="margin:0"><button class="secondary small" onclick="withBusy(this, () => syncNode(' + n.id + '))">立即重新下发</button></div></div>' +
+      '<div class="card-head"><h2>配置下发时间线</h2><div class="btnrow" style="margin:0"><button class="secondary small" onclick="withBusy(this, () => syncNode(' + n.id + '))">立即重新下发</button></div></div>' +
       (versions.length
-        ? '<div class="tblwrap"><table class="tbl"><thead><tr><th>版本</th><th>状态</th><th>时间</th><th>错误详情</th></tr></thead><tbody>' +
-          versions.map(v => '<tr><td><b>v' + v.version + '</b></td><td>' + (v.status === 'applied' ? '<span class="pill ok">已应用</span>' : (v.status === 'failed' ? '<span class="pill off">失败</span>' : '<span class="pill warn">' + esc(v.status) + '</span>')) + '</td><td>' + esc((v.applied_at || '').replace('T', ' ').slice(0, 19)) + '</td><td class="muted">' + esc(v.error || '—') + '</td></tr>').join('') +
-          '</tbody></table></div>'
+        ? '<div class="timeline">' + versions.map(v => {
+            const ok = v.status === 'applied';
+            return '<div class="tl-item">' +
+              '<div class="tl-rail"><span class="tl-dot ' + (ok ? '' : 'fail') + '"></span><span class="tl-line"></span></div>' +
+              '<div class="tl-body">' +
+                '<div class="tl-top"><div style="display:flex;align-items:center;gap:8px"><b>版本 v' + v.version + '</b>' + (ok ? '<span class="pill ok">已应用</span>' : '<span class="pill off">失败</span>') + '</div><span class="muted mono">' + esc((v.applied_at || '').replace('T', ' ').slice(0, 19)) + '</span></div>' +
+                (v.error ? '<div class="tl-err">' + esc(v.error) + '</div>' : '') +
+              '</div></div>';
+          }).join('') + '</div>'
         : '<div class="empty">尚无下发记录。</div>') +
       '</div>';
   }
@@ -2430,10 +2708,21 @@ function notifierEventsLabel(raw) {
   return labels.slice(0,2).join('、') + (labels.length>2 ? ' 等 '+labels.length+' 项' : '');
 }
 function renderNotifierHub() {
-  const rows = notifData.map(n=>'<tr data-search-row><td><b>'+esc(n.name)+'</b></td><td><span class="badge blue">'+esc(notifTypeLabel(n.type))+'</span></td><td>'+(n.enabled?'<span class="pill ok">已启用</span>':'<span class="pill neutral">已停用</span>')+'</td><td>'+esc(notifierEventsLabel(n.events))+'</td><td><button class="secondary small" onclick="selectNotifier('+n.id+')">编辑</button> <button class="secondary small" onclick="withBusy(this,()=>testNotifier('+n.id+'))">发送测试</button></td></tr>').join('');
-  document.getElementById('main').innerHTML=pageHead('系统 / 通知','预警通知','配置告警渠道并选择需要接收的系统事件。','<button class="small" onclick="showCreateNotifier()">新建渠道</button>')+
-    '<div class="telemetry-grid compact">'+telemetry('全部渠道',notifData.length,'已配置渠道','')+telemetry('已启用',notifData.filter(n=>n.enabled).length,'可接收事件','green')+telemetry('即时通讯',notifData.filter(n=>n.type!=='email').length,'企业微信 / 飞书 / Telegram','')+'</div>'+
-    '<div class="card"><h2>通知渠道</h2>'+listToolbar('notifiers-list','搜索名称、类型、状态或事件…',notifData.length)+'<div class="tblwrap"><table class="tbl"><thead><tr><th>名称</th><th>类型</th><th>状态</th><th>订阅事件</th><th>操作</th></tr></thead><tbody data-list="notifiers-list">'+(rows||'<tr><td colspan="5"><div class="empty compact">暂无通知渠道</div></td></tr>')+'</tbody></table><div class="filtered-empty" data-filter-empty="notifiers-list">没有匹配的通知渠道</div></div></div>';
+  const cards = notifData.map(n =>
+    '<div class="resource-card" data-search-row>' +
+      '<div class="rc-top"><span class="badge blue">' + esc(notifTypeLabel(n.type)) + '</span>' + (n.enabled ? '<span class="pill ok">已启用</span>' : '<span class="pill neutral">已停用</span>') + '</div>' +
+      '<h3>' + esc(n.name) + '</h3>' +
+      '<div class="muted">订阅事件：' + esc(notifierEventsLabel(n.events)) + '</div>' +
+      '<div class="btnrow">' +
+        '<button class="secondary small" onclick="withBusy(this, () => testNotifier(' + n.id + '))">发送测试</button>' +
+        '<button class="small" onclick="selectNotifier(' + n.id + ')">配置 →</button>' +
+      '</div></div>'
+  ).join('');
+  document.getElementById('main').innerHTML =
+    pageHead('Alerts & Channels', '预警通知', '配置邮件、企业微信、飞书自建应用与 Telegram Bot，按事件灵活路由告警。', '<button class="small" onclick="showCreateNotifier()">+ 新建渠道</button>') +
+    listToolbar('notifiers-list', '搜索渠道名称、类型、状态或事件…', notifData.length) +
+    '<div class="resource-grid" data-list="notifiers-list">' + (cards || '<div class="card"><div class="empty">暂无通知渠道，点击右上角「+ 新建渠道」开始配置。</div></div>') + '</div>' +
+    '<div class="filtered-empty" data-filter-empty="notifiers-list">没有匹配的通知渠道</div>';
   restoreListFilter('notifiers-list');
 }
 function notifEventChecklist(selected) {
@@ -2694,10 +2983,6 @@ async function loadAllInbounds() {
 async function enterApp() {
   document.getElementById('loginWrap').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
-  document.getElementById('headerRight').classList.remove('hidden');
-  document.getElementById('accountToggle').classList.remove('hidden');
-  document.getElementById('who').textContent = 'admin';
-  document.getElementById('autoSyncChk').checked = autoSync;
   renderSidebar(); setLoading('正在初始化控制台…');
   await Promise.all([loadNodes(), loadSubs(), loadCerts(), loadNotifiers(), loadAllInbounds(), loadOverviewStats()]);
   appReady = true;
