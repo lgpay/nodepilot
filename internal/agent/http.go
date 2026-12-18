@@ -214,10 +214,11 @@ func StartHeartbeat(interval time.Duration) {
 }
 
 func postHeartbeat() {
+	cpuPct, memPct := CollectSystemMetrics()
 	body, _ := json.Marshal(map[string]interface{}{
 		"agent_version":      version,
-		"cpu":                0.0,
-		"mem":                0.0,
+		"cpu":                cpuPct,
+		"mem":                memPct,
 		"xray_running":       IsXrayRunning(),
 		"heartbeat_interval": getHeartbeatInterval(),
 		"timestamp":          time.Now().Format(time.RFC3339),
