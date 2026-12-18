@@ -175,13 +175,30 @@ WantedBy=multi-user.target
 EOF
 }
 
+write_logrotate() {
+  if [ -d /etc/logrotate.d ]; then
+    cat > /etc/logrotate.d/$SERVICE_NAME <<EOF
+$LOG_DIR/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
+EOF
+    green "已配置日志轮转: /etc/logrotate.d/$SERVICE_NAME"
+  fi
+}
+
 verify() {
   sleep 2
   local port="${ADDR#:}"
   local code
-  code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$port/" || true)
+  code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$port/healthz" || true)
   if [ "$code" = "200" ]; then
-    green "管理端自检通过（Web 控制台可访问）"
+    green "管理端自检通过（/healthz 正常）"
   else
     yellow "自检未通过（HTTP $code），请查看日志: journalctl -u $SERVICE_NAME -n 50"
   fi
@@ -194,6 +211,7 @@ install_server() {
   get_lego
   prompt_config
   write_service
+  write_logrotate
   systemctl daemon-reload
   systemctl enable "$SERVICE_NAME"
   systemctl restart "$SERVICE_NAME"
@@ -213,7 +231,7 @@ uninstall_server() {
   yellow "=== 卸载 NodePilot 管理端 ==="
   systemctl stop "$SERVICE_NAME" 2>/dev/null || true
   systemctl disable "$SERVICE_NAME" 2>/dev/null || true
-  rm -f /etc/systemd/system/$SERVICE_NAME.service
+  rm -f /etc/systemd/system/$SERVICE_NAME.service /etc/logrotate.d/$SERVICE_NAME
   systemctl daemon-reload
   rm -rf "$INSTALL_DIR"
   green "已卸载（安装目录 $INSTALL_DIR 已删除）"

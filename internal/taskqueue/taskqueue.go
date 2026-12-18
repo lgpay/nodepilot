@@ -12,6 +12,7 @@ type Job func()
 type Queue struct {
 	jobs     chan Job
 	workers  sync.WaitGroup
+	inFlight sync.WaitGroup
 	mu       sync.RWMutex
 	stopped  bool
 	stopOnce sync.Once
@@ -36,6 +37,7 @@ func (q *Queue) run() {
 	defer q.workers.Done()
 	for job := range q.jobs {
 		func() {
+			defer q.inFlight.Done()
 			defer func() {
 				if r := recover(); r != nil {
 					log.Printf("[taskqueue] job panic recovered: %v\n%s", r, debug.Stack())
@@ -55,12 +57,19 @@ func (q *Queue) Submit(job Job) bool {
 	if q.stopped {
 		return false
 	}
+	q.inFlight.Add(1)
 	select {
 	case q.jobs <- job:
 		return true
 	default:
+		q.inFlight.Done()
 		return false
 	}
+}
+
+// WaitIdle blocks until all currently queued and running jobs finish.
+func (q *Queue) WaitIdle() {
+	q.inFlight.Wait()
 }
 
 // Stop rejects new jobs, drains queued jobs, and waits for workers to exit.

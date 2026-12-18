@@ -2,6 +2,7 @@ package store
 
 import (
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"log"
@@ -59,6 +60,8 @@ func Init(dbPath string) error {
 	migrateSubscriptionTokens()
 	// 旧版明文通知渠道配置迁移为 AES 密文（幂等）
 	migrateNotifierConfigs()
+	// 旧版明文 REALITY 私钥迁移为 AES 密文（幂等）
+	migrateRealityPrivateKeys()
 	return nil
 }
 
@@ -211,6 +214,40 @@ func migrateNotifierConfigs() {
 		}
 		if err := DB.Model(&model.NotificationChannel{}).Where("id = ?", ch.ID).Update("config", enc).Error; err != nil {
 			log.Printf("[store] 通知渠道 #%d config 迁移失败: %v", ch.ID, err)
+		}
+	}
+}
+
+// isPlainRealityPrivateKey 判断是否为未加密的 32 字节 X25519 私钥（base64url 无填充，43 字符）。
+func isPlainRealityPrivateKey(s string) bool {
+	if len(s) != 43 {
+		return false
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(s)
+	return err == nil && len(raw) == 32
+}
+
+// migrateRealityPrivateKeys 将历史明文 REALITY 私钥加密存储（幂等）。
+func migrateRealityPrivateKeys() {
+	var inbounds []model.Inbound
+	if err := DB.Where("reality_private_key IS NOT NULL AND reality_private_key <> ''").Find(&inbounds).Error; err != nil {
+		return
+	}
+	for _, in := range inbounds {
+		if secret.IsEncrypted(in.RealityPrivateKey) {
+			continue
+		}
+		if !isPlainRealityPrivateKey(in.RealityPrivateKey) {
+			log.Printf("[store] 入站 #%d REALITY 私钥格式非明文 X25519 且无加密前缀，跳过迁移", in.ID)
+			continue
+		}
+		enc, err := secret.EncryptPrefixed(in.RealityPrivateKey)
+		if err != nil {
+			log.Printf("[store] 入站 #%d REALITY 私钥加密失败，跳过迁移: %v", in.ID, err)
+			continue
+		}
+		if err := DB.Model(&model.Inbound{}).Where("id = ?", in.ID).Update("reality_private_key", enc).Error; err != nil {
+			log.Printf("[store] 入站 #%d REALITY 私钥迁移失败: %v", in.ID, err)
 		}
 	}
 }

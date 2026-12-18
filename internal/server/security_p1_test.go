@@ -2,11 +2,14 @@ package server
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"nodepilot/internal/config"
+	"nodepilot/internal/configgen"
 	"nodepilot/internal/model"
 	"nodepilot/internal/secret"
 	"nodepilot/internal/store"
@@ -124,5 +127,91 @@ func TestMigrateSubscriptionTokensSkipsWrongKeyCiphertext(t *testing.T) {
 	}
 	if got.Token != rawCT {
 		t.Fatalf("migration corrupted ciphertext under wrong key: got %q, want %q", got.Token, rawCT)
+	}
+}
+
+func TestHealthzAndSecurityHeaders(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "health.db")
+	config.Init(dbPath)
+	if err := store.Init(dbPath); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if sqlDB, err := store.DB.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
+
+	r := NewRouter("")
+	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 from /healthz, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("missing X-Content-Type-Options header")
+	}
+	if rec.Header().Get("X-Frame-Options") != "DENY" {
+		t.Fatalf("missing X-Frame-Options header")
+	}
+	if rec.Header().Get("Referrer-Policy") == "" {
+		t.Fatalf("missing Referrer-Policy header")
+	}
+}
+
+func TestMigrateRealityPrivateKeys(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "reality.db")
+	config.Init(dbPath)
+	if err := store.Init(dbPath); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if sqlDB, err := store.DB.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
+
+	priv, pub, err := configgen.GenRealityKeys()
+	if err != nil {
+		t.Fatal(err)
+	}
+	node := model.Node{Name: "r1", Address: "127.0.0.1:9999"}
+	if err := store.DB.Create(&node).Error; err != nil {
+		t.Fatal(err)
+	}
+	in := model.Inbound{
+		NodeID: node.ID, Protocol: "vless", Port: 443,
+		Security: model.SecurityReality, RealityPrivateKey: priv,
+	}
+	if err := store.DB.Create(&in).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	if sqlDB, err := store.DB.DB(); err == nil {
+		_ = sqlDB.Close()
+	}
+	if err := store.Init(dbPath); err != nil {
+		t.Fatal(err)
+	}
+
+	var got model.Inbound
+	if err := store.DB.First(&got, in.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if !secret.IsEncrypted(got.RealityPrivateKey) {
+		t.Fatalf("expected RealityPrivateKey to be encrypted after migration, got %q", got.RealityPrivateKey)
+	}
+	dec, err := decryptRealityKey(got.RealityPrivateKey)
+	if err != nil {
+		t.Fatalf("decryptRealityKey failed: %v", err)
+	}
+	if dec != priv {
+		t.Fatalf("decrypted key mismatch: got %q, want %q", dec, priv)
+	}
+	gotPub, err := configgen.RealityPublicKey(dec)
+	if err != nil || gotPub != pub {
+		t.Fatalf("derived pub mismatch: got %q (%v), want %q", gotPub, err, pub)
 	}
 }

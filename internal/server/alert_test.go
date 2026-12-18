@@ -18,6 +18,8 @@ func initAlertTestDB(t *testing.T) {
 		t.Fatalf("store.Init: %v", err)
 	}
 	t.Cleanup(func() {
+		// 先等待异步部署/恢复同步队列完全清空，再关闭数据库，避免后台 goroutine 与下一个测试的 store.Init 产生数据竞争。
+		deploymentQueue.WaitIdle()
 		if sqlDB, err := store.DB.DB(); err == nil {
 			_ = sqlDB.Close()
 		}

@@ -54,8 +54,12 @@ func NewRouter(webDir string) *gin.Engine {
 			p.Method,
 			redactRequestPath(p.Path),
 		)
-	}), gin.Recovery())
+	}), gin.Recovery(), SecurityHeadersMiddleware())
 	_ = r.SetTrustedProxies(trustedProxiesFromEnv())
+
+	// 免鉴权存活/就绪检查（供负载均衡、Docker、Uptime Kuma 探测）
+	r.GET("/healthz", HealthzHandler)
+
 	v1 := r.Group("/api/v1")
 
 	// 公开：管理员登录（加 IP 速率限制，防暴力破解）
@@ -223,7 +227,38 @@ func AuthMiddleware() gin.HandlerFunc {
 	}
 }
 
+// SecurityHeadersMiddleware 为所有响应附加基础 Web 安全头。
+func SecurityHeadersMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		h := c.Writer.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		c.Next()
+	}
+}
+
+// HealthzHandler 检查服务与 SQLite 数据库连通性。
+func HealthzHandler(c *gin.Context) {
+	if store.DB == nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy", "error": "database not initialized"})
+		return
+	}
+	sqlDB, err := store.DB.DB()
+	if err != nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy", "error": "database handle unavailable"})
+		return
+	}
+	if err := sqlDB.Ping(); err != nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy", "error": "database ping failed"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
 // loginLimit 基于 IP 的固定窗口速率限制（无第三方依赖）。
+const maxLoginLimitTrackedIPs = 10000
+
 type loginLimit struct {
 	mu       sync.Mutex
 	hits     map[string]int
@@ -248,7 +283,12 @@ func LoginRateLimit(max int, interval time.Duration) gin.HandlerFunc {
 			lim.hits = map[string]int{}
 			lim.window = time.Now()
 		}
-		n := lim.hits[ip]
+		n, exists := lim.hits[ip]
+		if !exists && len(lim.hits) >= maxLoginLimitTrackedIPs {
+			lim.mu.Unlock()
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "too many login attempts globally, try later"})
+			return
+		}
 		if n >= lim.maxHits {
 			lim.mu.Unlock()
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "too many attempts, try later"})

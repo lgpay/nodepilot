@@ -253,4 +253,4 @@ NP_SERVER=http://<管理端IP>:8080 NP_TOKEN=<节点TOKEN> NP_NODE_ID=1 \
 
 ## 许可证
 
-详见仓库 LICENSE（待补充）。
+详见仓库 [LICENSE](LICENSE)（MIT License）。

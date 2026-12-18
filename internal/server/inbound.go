@@ -10,9 +10,26 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 	"nodepilot/internal/model"
+	"nodepilot/internal/secret"
 	"nodepilot/internal/service"
 	"nodepilot/internal/store"
 )
+
+// encryptRealityKey 将非空且未加密的 REALITY 私钥以 enc:v1: 前缀加密存储。
+func encryptRealityKey(raw string) (string, error) {
+	if raw == "" || secret.IsEncrypted(raw) {
+		return raw, nil
+	}
+	return secret.EncryptPrefixed(raw)
+}
+
+// decryptRealityKey 解密 enc:v1: 前缀的 REALITY 私钥；兼容测试/旧数据明文。
+func decryptRealityKey(raw string) (string, error) {
+	if raw == "" || !secret.IsEncrypted(raw) {
+		return raw, nil
+	}
+	return secret.DecryptPrefixed(raw)
+}
 
 // ---- 入站 CRUD ----
 
@@ -170,6 +187,12 @@ func CreateInbound(c *gin.Context) {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
+	if encKey, err := encryptRealityKey(in.RealityPrivateKey); err != nil {
+		c.JSON(500, gin.H{"error": "encrypt reality key failed"})
+		return
+	} else {
+		in.RealityPrivateKey = encKey
+	}
 	if err := store.DB.Create(&in).Error; err != nil {
 		c.JSON(500, gin.H{"error": "internal error"})
 		return
@@ -307,6 +330,12 @@ func UpdateInbound(c *gin.Context) {
 	if err := service.PrepareInbound(&eff); err != nil {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
+	}
+	if encKey, err := encryptRealityKey(eff.RealityPrivateKey); err != nil {
+		c.JSON(500, gin.H{"error": "encrypt reality key failed"})
+		return
+	} else {
+		eff.RealityPrivateKey = encKey
 	}
 	// 归一化后的安全层/REALITY 参数回写 updates（确保生成的密钥/shortId/默认值落库）
 	updates["security"] = eff.Security

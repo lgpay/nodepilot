@@ -371,8 +371,10 @@ func aggregate(g model.SubscriptionGroup) ([]subscription.ExportItem, error) {
 			if rSpx == "" {
 				rSpx = "/"
 			}
-			if pub, err := configgen.RealityPublicKey(in.RealityPrivateKey); err == nil {
-				rPub = pub
+			if plainKey, err := decryptRealityKey(in.RealityPrivateKey); err == nil {
+				if pub, err := configgen.RealityPublicKey(plainKey); err == nil {
+					rPub = pub
+				}
 			}
 			rSid = firstCSV(in.RealityShortIds)
 			if rSni = firstCSV(in.RealityServerNames); rSni == "" {

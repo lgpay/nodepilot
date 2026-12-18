@@ -53,12 +53,19 @@ func syncNode(node model.Node) (int, error) {
 		return 0, fmt.Errorf("load inbounds: %w", err)
 	}
 	clientsByInbound := map[uint][]model.Client{}
-	for _, in := range inbounds {
-		var cls []model.Client
-		if err := store.DB.Where("inbound_id = ?", in.ID).Find(&cls).Error; err != nil {
-			return 0, fmt.Errorf("load clients for inbound %d: %w", in.ID, err)
+	for i := range inbounds {
+		if inbounds[i].RealityPrivateKey != "" {
+			plain, err := decryptRealityKey(inbounds[i].RealityPrivateKey)
+			if err != nil {
+				return 0, fmt.Errorf("decrypt reality private key for inbound %d: %w", inbounds[i].ID, err)
+			}
+			inbounds[i].RealityPrivateKey = plain
 		}
-		clientsByInbound[in.ID] = cls
+		var cls []model.Client
+		if err := store.DB.Where("inbound_id = ?", inbounds[i].ID).Find(&cls).Error; err != nil {
+			return 0, fmt.Errorf("load clients for inbound %d: %w", inbounds[i].ID, err)
+		}
+		clientsByInbound[inbounds[i].ID] = cls
 	}
 
 	jsonStr, err := configgen.BuildXrayConfig(node, inbounds, clientsByInbound)
